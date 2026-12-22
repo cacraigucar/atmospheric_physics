@@ -300,6 +300,14 @@
   type = real
   kind = pumas_r8
   intent = out
+[pumas_graupice_state]
+  standard_name = pumas_substepped_graupel_water_mixing_ratio_wrt_moist_air_and_condensed_water
+  long_name = substep-updated microphysics graupel mixing ratio wrt moist air and condensed water
+  units = kg kg-1
+  dimensions = (microphysics_horizontal_loop_extent, microphysics_vertical_layer_dimension)
+  type = real
+  kind = pumas_r8
+  intent = out
 [numgraup_in]
   standard_name = mass_number_concentration_of_graupel_particles_in_moist_air_and_condensed_water
   long_name = mass number concentration of graupel wrt moist air and condensed water of new state
@@ -312,6 +320,14 @@
 [pumas_numgraup]
   standard_name = pumas_mass_number_concentration_of_graupel_particles_in_moist_air_and_condensed_water
   long_name = microphysics mass number concentration of graupel wrt moist air and condensed water of new state
+  units = kg-1
+  dimensions = (microphysics_horizontal_loop_extent, microphysics_vertical_layer_dimension)
+  type = real
+  kind = pumas_r8
+  intent = out
+[pumas_numgraup_state]
+  standard_name = pumas_substepped_mass_number_concentration_of_graupel_particles_in_moist_air_and_condensed_water
+  long_name = substep-updated microphysics mass number concentration of graupel wrt moist air and condensed water
   units = kg-1
   dimensions = (microphysics_horizontal_loop_extent, microphysics_vertical_layer_dimension)
   type = real
@@ -627,6 +643,113 @@
   type = real
   kind = kind_phys
   intent = in
+[airT_tend]
+  standard_name = tendency_of_dry_air_enthalpy_at_constant_pressure
+  long_name = tendency of dry air enthalpy at constant pressure
+  units = J kg-1 s-1
+  dimensions = (horizontal_loop_extent, vertical_layer_dimension)
+  type = real
+  kind = kind_phys
+  intent = out
+[airq_tend]
+  standard_name = tendency_of_water_vapor_mixing_ratio_wrt_moist_air_and_condensed_water
+  long_name = tendency of water vapor mixing ratio wrt moist air and condensed water
+  units = kg kg-1 s-1
+  dimensions = (horizontal_loop_extent, vertical_layer_dimension)
+  type = real
+  kind = kind_phys
+  intent = out
+  constituent = true
+[cldliq_tend]
+  standard_name = tendency_of_cloud_liquid_water_mixing_ratio_wrt_moist_air_and_condensed_water
+  long_name = tendency of cloud liquid water mixing ratio wrt moist air and condensed water
+  units = kg kg-1 s-1
+  dimensions = (horizontal_loop_extent, vertical_layer_dimension)
+  type = real
+  kind = kind_phys
+  intent = out
+  constituent = true
+[cldice_tend]
+  standard_name = tendency_of_cloud_ice_mixing_ratio_wrt_moist_air_and_condensed_water
+  long_name = tendency of cloud ice mixing ratio wrt moist air and condensed water
+  units = kg kg-1 s-1
+  dimensions = (horizontal_loop_extent, vertical_layer_dimension)
+  type = real
+  kind = kind_phys
+  intent = out
+  constituent = true
+[numliq_tend]
+  standard_name = tendency_of_mass_number_concentration_of_cloud_liquid_water_droplets_in_moist_air_and_condensed_water
+  long_name = tendency of mass number concentration of cloud liquid water wrt moist air and condensed water
+  units = kg-1 s-1
+  dimensions = (horizontal_loop_extent, vertical_layer_dimension)
+  type = real
+  kind = kind_phys
+  intent = out
+  constituent = true
+[numice_tend]
+  standard_name = tendency_of_mass_number_concentration_of_cloud_ice_water_crystals_in_moist_air_and_condensed_water
+  long_name = tendency of mass number concentration of cloud ice wrt moist air and condensed water
+  units = kg-1 s-1
+  dimensions = (horizontal_loop_extent, vertical_layer_dimension)
+  type = real
+  kind = kind_phys
+  intent = out
+  constituent = true
+[rainliq_tend]
+  standard_name = tendency_of_rain_mixing_ratio_wrt_moist_air_and_condensed_water
+  long_name = tendency of rain mixing ratio wrt moist air and condensed water
+  units = kg kg-1 s-1
+  dimensions = (horizontal_loop_extent, vertical_layer_dimension)
+  type = real
+  kind = kind_phys
+  intent = out
+  constituent = true
+[snowice_tend]
+  standard_name = tendency_of_snow_mixing_ratio_wrt_moist_air_and_condensed_water
+  long_name = tendency of snow mixing ratio wrt moist air and condensed water
+  units = kg kg-1 s-1
+  dimensions = (horizontal_loop_extent, vertical_layer_dimension)
+  type = real
+  kind = kind_phys
+  intent = out
+  constituent = true
+[numrain_tend]
+  standard_name = tendency_of_mass_number_concentration_of_rain_drops_in_moist_air_and_condensed_water
+  long_name = tendency of mass number concentration of rain wrt moist air and condensed water
+  units = kg-1 s-1
+  dimensions = (horizontal_loop_extent, vertical_layer_dimension)
+  type = real
+  kind = kind_phys
+  intent = out
+  constituent = true
+[numsnow_tend]
+  standard_name = tendency_of_mass_number_concentration_of_snow_crystals_in_moist_air_and_condensed_water
+  long_name = tendency of mass number concentration of snow wrt moist air and condensed water
+  units = kg-1 s-1
+  dimensions = (horizontal_loop_extent, vertical_layer_dimension)
+  type = real
+  kind = kind_phys
+  intent = out
+  constituent = true
+[graupice_tend]
+  standard_name = tendency_of_graupel_water_mixing_ratio_wrt_moist_air_and_condensed_water
+  long_name = tendency of graupel mixing ratio wrt moist air and condensed water
+  units = kg kg-1 s-1
+  dimensions = (horizontal_loop_extent, vertical_layer_dimension)
+  type = real
+  kind = kind_phys
+  intent = out
+  constituent = true
+[numgraup_tend]
+  standard_name = tendency_of_mass_number_concentration_of_graupel_particles_in_moist_air_and_condensed_water
+  long_name = tendency of mass number concentration of graupel wrt moist air and condensed water
+  units = kg-1 s-1
+  dimensions = (horizontal_loop_extent, vertical_layer_dimension)
+  type = real
+  kind = kind_phys
+  intent = out
+  constituent = true
 [errmsg]
   standard_name = ccpp_error_message
   long_name = error message for error handling in CCPP

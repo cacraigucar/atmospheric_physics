@@ -153,8 +153,13 @@
     <scheme>micro_pumas_pre_diagnostics</scheme>
     <!-- Convert variables from host grid to PUMAS grid -->
     <scheme>micro_pumas_ccpp_dimensions_pre</scheme>
-    <!-- core PUMAS (cloud microphysics) scheme -->
-    <scheme>micro_pumas_ccpp</scheme>
+    <!-- PUMAS microphysics subcycle loop -->
+    <subcycle loop="number_of_microphysics_substeps">
+      <!-- core PUMAS (cloud microphysics) scheme -->
+      <scheme>micro_pumas_ccpp</scheme>
+      <!-- accumulate tendencies and advance local PUMAS state between substeps -->
+      <scheme>pumas_substep_update</scheme>
+    </subcycle>
     <!-- Convert variables from PUMAS grid to host grid -->
     <scheme>micro_pumas_ccpp_dimensions_post</scheme>
     <!-- Apply tendencies -->

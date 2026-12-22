@@ -737,13 +737,16 @@ CONTAINS
 
    !> \section arg_table_micro_pumas_diagnostics_run  Argument Table
    !! \htmlinclude micro_pumas_diagnostics_run.html
-   subroutine micro_pumas_diagnostics_run(ncol, pver, top_lev, dtime,                      &
+   subroutine micro_pumas_diagnostics_run(ncol, pver, top_lev, micro_mg_num_steps, dtime,  &
                    gravit, rair, tmelt, pi, rhoh2o, cpairv, micro_mg_warm_rain,             &
                    pmid, pdel, temp, q, cldliq, cldice, numliq, numice, qr, nr, qs, ns, qg, &
-                   ng, ast, cld, concld, cmeliq, prec_dp, prec_sh, naai, naai_hom,          &
+                   ng, pumas_airT, pumas_airq, pumas_cldliq, pumas_cldice, pumas_numliq,    &
+                   pumas_numice, pumas_rainliq, pumas_numrain, pumas_snowice,               &
+                   pumas_numsnow, pumas_graupice_state, pumas_numgraup_state,               &
+                   ast, cld, concld, cmeliq, prec_dp, prec_sh, naai, naai_hom,              &
                    solar_zenith_angle,                                                      &
                    micro_mg_adjust_cpt, tropLev_cpp, tropT_cpp,                             &
-                   proc_rates, tlat, qvlat, qcten, qiten, ncten, niten,                     &
+                   proc_rates, tlat, pumas_tlat, qvlat, qcten, qiten, ncten, niten,         &
                    effi, rel, des, sadice, sadsnow, nevapr, prain, prect,                   &
                    lflx, iflx, gflx, rflx, sflx, qrout, qsout, qgout, nrout, nsout,         &
                    refl, arefl, areflz, frefl, csrfl, acsrfl, fcsrfl, refl10cm, reflz10cm,  &
@@ -762,6 +765,7 @@ CONTAINS
       integer,          intent(in) :: ncol
       integer,          intent(in) :: pver
       integer,          intent(in) :: top_lev            ! top model level for cloud physics (index)
+      integer,          intent(in) :: micro_mg_num_steps ! number of microphysics substeps (count)
       real(kind_phys),  intent(in) :: dtime              ! physics timestep (s)
       real(kind_phys),  intent(in) :: gravit             ! gravitational acceleration (m s-2)
       real(kind_phys),  intent(in) :: rair               ! gas constant of dry air (J kg-1 K-1)
@@ -786,6 +790,20 @@ CONTAINS
       real(kind_phys),  intent(in) :: ns(:,:)            ! snow number concentration (kg-1)
       real(kind_phys),  intent(in) :: qg(:,:)            ! graupel mixing ratio (kg kg-1)
       real(kind_phys),  intent(in) :: ng(:,:)            ! graupel number concentration (kg-1)
+      ! Substep-updated PUMAS working state on top_lev:pver (used when
+      ! micro_mg_num_steps > 1 to match CAM7 state_loc bit-for-bit)
+      real(pumas_r8),   intent(in) :: pumas_airT(:,:)
+      real(pumas_r8),   intent(in) :: pumas_airq(:,:)
+      real(pumas_r8),   intent(in) :: pumas_cldliq(:,:)
+      real(pumas_r8),   intent(in) :: pumas_cldice(:,:)
+      real(pumas_r8),   intent(in) :: pumas_numliq(:,:)
+      real(pumas_r8),   intent(in) :: pumas_numice(:,:)
+      real(pumas_r8),   intent(in) :: pumas_rainliq(:,:)
+      real(pumas_r8),   intent(in) :: pumas_numrain(:,:)
+      real(pumas_r8),   intent(in) :: pumas_snowice(:,:)
+      real(pumas_r8),   intent(in) :: pumas_numsnow(:,:)
+      real(pumas_r8),   intent(in) :: pumas_graupice_state(:,:)
+      real(pumas_r8),   intent(in) :: pumas_numgraup_state(:,:)
 
       ! Inputs from other schemes
       real(kind_phys),  intent(in) :: ast(:,:)           ! stratiform cloud area fraction (fraction)
@@ -804,10 +822,10 @@ CONTAINS
 
       ! PUMAS outputs
       type(proc_rates_type), intent(in) :: proc_rates    ! PUMAS process rates (on PUMAS vertical levels)
-      real(kind_phys),  intent(in) :: tlat(:,:)          ! latent heating rate (J kg-1 s-1)
-      ! The microphysical tendencies are the PUMAS outputs on the PUMAS vertical levels: the
-      ! constituent tendencies on the host model levels have already been applied to the state and
-      ! reset to zero (by apply_constituent_tendencies) by the time this scheme runs
+      real(kind_phys),  intent(in) :: tlat(:,:)          ! substep-averaged latent heating rate (J kg-1 s-1)
+      ! The microphysical tendencies below are the last-substep PUMAS outputs on the PUMAS
+      ! vertical levels (matching CAM7's MPDT/MPDQ/MPDLIQ/MPDICE/MPDNLIQ/MPDNICE history output)
+      real(pumas_r8),   intent(in) :: pumas_tlat(:,:)    ! last-substep latent heating rate (J kg-1 s-1)
       real(pumas_r8),   intent(in) :: qvlat(:,:)         ! microphysical tendency qv (kg kg-1 s-1)
       real(pumas_r8),   intent(in) :: qcten(:,:)         ! microphysical tendency qc (kg kg-1 s-1)
       real(pumas_r8),   intent(in) :: qiten(:,:)         ! microphysical tendency qi (kg kg-1 s-1)
@@ -874,6 +892,17 @@ CONTAINS
       real(pumas_r8)  :: ftem(ncol,pver-top_lev+1)
 
       real(kind_phys) :: t_post(ncol,pver)            ! air temperature after microphysics heating (K)
+      real(kind_phys) :: q_loc(ncol,pver)
+      real(kind_phys) :: cldliq_loc(ncol,pver)
+      real(kind_phys) :: cldice_loc(ncol,pver)
+      real(kind_phys) :: numliq_loc(ncol,pver)
+      real(kind_phys) :: numice_loc(ncol,pver)
+      real(kind_phys) :: qr_loc(ncol,pver)
+      real(kind_phys) :: nr_loc(ncol,pver)
+      real(kind_phys) :: qs_loc(ncol,pver)
+      real(kind_phys) :: ns_loc(ncol,pver)
+      real(kind_phys) :: qg_loc(ncol,pver)
+      real(kind_phys) :: ng_loc(ncol,pver)
       real(kind_phys) :: cp_rh(ncol,pver)             ! relative humidity after cold point adjustment (percent)
       real(kind_phys) :: es                           ! saturation vapor pressure (Pa)
       real(kind_phys) :: qsat_out                     ! saturation specific humidity (kg kg-1)
@@ -977,7 +1006,35 @@ CONTAINS
             end if
          end do
       end if
-      t_post(:,:) = t_post(:,:) + tlat(:ncol,:) * dtime / cpairv(:ncol,:)
+
+      q_loc(:,:)      = q(:ncol,:)
+      cldliq_loc(:,:) = cldliq(:ncol,:)
+      cldice_loc(:,:) = cldice(:ncol,:)
+      numliq_loc(:,:) = numliq(:ncol,:)
+      numice_loc(:,:) = numice(:ncol,:)
+      qr_loc(:,:)     = qr(:ncol,:)
+      nr_loc(:,:)     = nr(:ncol,:)
+      qs_loc(:,:)     = qs(:ncol,:)
+      ns_loc(:,:)     = ns(:ncol,:)
+      qg_loc(:,:)     = qg(:ncol,:)
+      ng_loc(:,:)     = ng(:ncol,:)
+
+      if (micro_mg_num_steps > 1) then
+         t_post(:,top_lev:)     = real(pumas_airT(:ncol,:), kind_phys)
+         q_loc(:,top_lev:)      = real(pumas_airq(:ncol,:), kind_phys)
+         cldliq_loc(:,top_lev:) = real(pumas_cldliq(:ncol,:), kind_phys)
+         cldice_loc(:,top_lev:) = real(pumas_cldice(:ncol,:), kind_phys)
+         numliq_loc(:,top_lev:) = real(pumas_numliq(:ncol,:), kind_phys)
+         numice_loc(:,top_lev:) = real(pumas_numice(:ncol,:), kind_phys)
+         qr_loc(:,top_lev:)     = real(pumas_rainliq(:ncol,:), kind_phys)
+         nr_loc(:,top_lev:)     = real(pumas_numrain(:ncol,:), kind_phys)
+         qs_loc(:,top_lev:)     = real(pumas_snowice(:ncol,:), kind_phys)
+         ns_loc(:,top_lev:)     = real(pumas_numsnow(:ncol,:), kind_phys)
+         qg_loc(:,top_lev:)     = real(pumas_graupice_state(:ncol,:), kind_phys)
+         ng_loc(:,top_lev:)     = real(pumas_numgraup_state(:ncol,:), kind_phys)
+      else
+         t_post(:,:) = t_post(:,:) + tlat(:ncol,:) * dtime / cpairv(:ncol,:)
+      end if
 
       ! Solar zenith angle in degrees (also used for the rainbow diagnostics below)
       rad2deg = 180._kind_phys/pi
@@ -1038,15 +1095,15 @@ CONTAINS
          do i = 1, ncol
             ! Limits for in-cloud mixing ratios consistent with MG microphysics
             ! in-cloud mixing ratio maximum limit of 0.005 kg/kg
-            icimrst(i,k) = min(cldice(i,k) / max(real(mincld, kind_phys), ast(i,k)), 0.005_kind_phys)
-            icwmrst(i,k) = min(cldliq(i,k) / max(real(mincld, kind_phys), ast(i,k)), 0.005_kind_phys)
-            icinc(i,k)   = numice(i,k) / max(real(mincld, kind_phys), ast(i,k)) * &
+            icimrst(i,k) = min(cldice_loc(i,k) / max(real(mincld, kind_phys), ast(i,k)), 0.005_kind_phys)
+            icwmrst(i,k) = min(cldliq_loc(i,k) / max(real(mincld, kind_phys), ast(i,k)), 0.005_kind_phys)
+            icinc(i,k)   = numice_loc(i,k) / max(real(mincld, kind_phys), ast(i,k)) * &
                  pmid(i,k) / (rair*t_post(i,k))
-            icwnc(i,k)   = numliq(i,k) / max(real(mincld, kind_phys), ast(i,k)) * &
+            icwnc(i,k)   = numliq_loc(i,k) / max(real(mincld, kind_phys), ast(i,k)) * &
                  pmid(i,k) / (rair*t_post(i,k))
             ! In-stratus liquid water path
             ! Note: uses stratiform cloud fraction!
-            iclwpst(i,k) = min(cldliq(i,k) / max(real(mincld, kind_phys), ast(i,k)), 0.005_kind_phys) * &
+            iclwpst(i,k) = min(cldliq_loc(i,k) / max(real(mincld, kind_phys), ast(i,k)), 0.005_kind_phys) * &
                  pdel(i,k) / gravit
          end do
       end do
@@ -1087,26 +1144,26 @@ CONTAINS
       reff_grau(:,:) = 0._kind_phys
       dgout2(:,:)    = 0._kind_phys
 
-      where (qr(:ncol,top_lev:) >= 1.e-7_kind_phys)
+      where (qr_loc(:ncol,top_lev:) >= 1.e-7_kind_phys)
          drout2(:,top_lev:) = real(avg_diameter( &
-              real(qr(:ncol,top_lev:), pumas_r8), &
-              real(nr(:ncol,top_lev:), pumas_r8) * rho(:,top_lev:), &
+              real(qr_loc(:ncol,top_lev:), pumas_r8), &
+              real(nr_loc(:ncol,top_lev:), pumas_r8) * rho(:,top_lev:), &
               rho(:,top_lev:), rhow), kind_phys)
          reff_rain(:,top_lev:) = drout2(:,top_lev:) * 1.5_kind_phys * 1.e6_kind_phys
       end where
 
-      where (qs(:ncol,top_lev:) >= 1.e-7_kind_phys)
+      where (qs_loc(:ncol,top_lev:) >= 1.e-7_kind_phys)
          dsout2(:,top_lev:) = real(avg_diameter( &
-              real(qs(:ncol,top_lev:), pumas_r8), &
-              real(ns(:ncol,top_lev:), pumas_r8) * rho(:,top_lev:), &
+              real(qs_loc(:ncol,top_lev:), pumas_r8), &
+              real(ns_loc(:ncol,top_lev:), pumas_r8) * rho(:,top_lev:), &
               rho(:,top_lev:), rhosn), kind_phys)
          reff_snow(:,top_lev:) = dsout2(:,top_lev:) * 1.5_kind_phys * 1.e6_kind_phys
       end where
 
-      where (qg(:ncol,top_lev:) >= 1.e-7_kind_phys)
+      where (qg_loc(:ncol,top_lev:) >= 1.e-7_kind_phys)
          dgout2(:,top_lev:) = real(avg_diameter( &
-              real(qg(:ncol,top_lev:), pumas_r8), &
-              real(ng(:ncol,top_lev:), pumas_r8) * rho(:,top_lev:), &
+              real(qg_loc(:ncol,top_lev:), pumas_r8), &
+              real(ng_loc(:ncol,top_lev:), pumas_r8) * rho(:,top_lev:), &
               rho(:,top_lev:), rhog), kind_phys)
          reff_grau(:,top_lev:) = dgout2(:,top_lev:) * 1.5_kind_phys * 1.e6_kind_phys
       end where
@@ -1254,7 +1311,7 @@ CONTAINS
       ! --------------------- !
 
       ! Column droplet concentration
-      cdnumc(:) = sum(numliq(:ncol,top_lev:pver) * pdel(:ncol,top_lev:pver)/gravit, dim=2)
+      cdnumc(:) = sum(numliq_loc(:ncol,top_lev:pver) * pdel(:ncol,top_lev:pver)/gravit, dim=2)
 
       ! Averaging for new output fields
       efcout(:,:)      = 0._kind_phys
@@ -1442,7 +1499,7 @@ CONTAINS
       call history_out_field('ANSNOW',    nsout2)
       call history_out_field('FREQR',     freqr)
       call history_out_field('FREQS',     freqs)
-      call history_out_field('MPDT',      tlat)
+      call out_pumas_lev_field('MPDT',    pumas_tlat, ncol, pver, top_lev)
       call out_pumas_lev_field('MPDQ',    qvlat, ncol, pver, top_lev)
       call out_pumas_lev_field('MPDLIQ',  qcten, ncol, pver, top_lev)
       call out_pumas_lev_field('MPDICE',  qiten, ncol, pver, top_lev)
@@ -1599,7 +1656,7 @@ CONTAINS
             ! Calculate the RH including any T change that we make.
             do k = top_lev, pver
               call qsat(t_post(i,k), pmid(i,k), es, qsat_out)
-              cp_rh(i,k) = q(i, k) / qsat_out * 100._kind_phys
+              cp_rh(i,k) = q_loc(i, k) / qsat_out * 100._kind_phys
             end do
          end do
 

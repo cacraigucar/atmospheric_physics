@@ -55,8 +55,8 @@ contains
                              snowice_in, pumas_snowice,                             &
                              numrain_in, pumas_numrain,                             &
                              numsnow_in, pumas_numsnow,                             &
-                             graupice_in, pumas_graupice,                           &
-                             numgraup_in, pumas_numgraup,                           &
+                             graupice_in, pumas_graupice, pumas_graupice_state,     &
+                             numgraup_in, pumas_numgraup, pumas_numgraup_state,     &
                              relvar_in, pumas_relvar,                               &
                              accre_enhan_in, pumas_accre_enhan,           &
                              pmid_in, pumas_pmid,                                   &
@@ -77,7 +77,10 @@ contains
                              frzcnt_in, pumas_frzcnt,                               &
                              frzdep_in, pumas_frzdep,                               &
                              micro_mg_adjust_cpt, tropLev_cpp, tropT_cpp,           &
-                             errmsg, errcode)
+                             airT_tend, airq_tend, cldliq_tend, cldice_tend,        &
+                             numliq_tend, numice_tend, rainliq_tend, snowice_tend,  &
+                             numrain_tend, numsnow_tend, graupice_tend,             &
+                             numgraup_tend, errmsg, errcode)
 
     use pumas_kinds,       only: pumas_r8=>kind_r8
     use ccpp_kinds,        only: kind_phys
@@ -125,9 +128,11 @@ contains
     ! Graupel mixing ratio wrt moist air and condensed water (kg kg-1)
     real(kind_phys), intent(in)  :: graupice_in(:, :)
     real(pumas_r8), intent(out) :: pumas_graupice(:, :)
+    real(pumas_r8), intent(out) :: pumas_graupice_state(:, :)
     ! Mass number concentration of graupel wrt moist air and condensed water (kg-1)
     real(kind_phys), intent(in)  :: numgraup_in(:, :)
     real(pumas_r8), intent(out) :: pumas_numgraup(:, :)
+    real(pumas_r8), intent(out) :: pumas_numgraup_state(:, :)
     ! Relative variance of cloud water (1)
     real(kind_phys), intent(in)  :: relvar_in(:, :)
     real(pumas_r8), intent(out) :: pumas_relvar(:, :)
@@ -190,6 +195,20 @@ contains
     ! Cold point tropopause air temperature (K)
     real(kind_phys), intent(in)  :: tropT_cpp(:)
 
+    ! Host tendency arrays zeroed here to accumulate across PUMAS substeps
+    real(kind_phys), intent(out) :: airT_tend(:, :)
+    real(kind_phys), intent(out) :: airq_tend(:, :)
+    real(kind_phys), intent(out) :: cldliq_tend(:, :)
+    real(kind_phys), intent(out) :: cldice_tend(:, :)
+    real(kind_phys), intent(out) :: numliq_tend(:, :)
+    real(kind_phys), intent(out) :: numice_tend(:, :)
+    real(kind_phys), intent(out) :: rainliq_tend(:, :)
+    real(kind_phys), intent(out) :: snowice_tend(:, :)
+    real(kind_phys), intent(out) :: numrain_tend(:, :)
+    real(kind_phys), intent(out) :: numsnow_tend(:, :)
+    real(kind_phys), intent(out) :: graupice_tend(:, :)
+    real(kind_phys), intent(out) :: numgraup_tend(:, :)
+
     character(len=*), intent(out) :: errmsg
     integer,            intent(out) :: errcode
 
@@ -228,7 +247,9 @@ contains
     pumas_numrain(:ncol,:) = real(numrain_in(:,trop_cloud_top_lev:), pumas_r8)
     pumas_numsnow(:ncol,:) = real(numsnow_in(:,trop_cloud_top_lev:), pumas_r8)
     pumas_graupice(:ncol,:) = real(graupice_in(:,trop_cloud_top_lev:), pumas_r8)
+    pumas_graupice_state(:ncol,:) = pumas_graupice(:ncol,:)
     pumas_numgraup(:ncol,:) = real(numgraup_in(:,trop_cloud_top_lev:), pumas_r8)
+    pumas_numgraup_state(:ncol,:) = pumas_numgraup(:ncol,:)
     pumas_relvar(:ncol,:) = real(relvar_in(:,trop_cloud_top_lev:), pumas_r8)
     pumas_accre_enhan(:ncol,:) = real(accre_enhan_in(:,trop_cloud_top_lev:), pumas_r8)
     pumas_pmid(:ncol,:) = real(pmid_in(:,trop_cloud_top_lev:), pumas_r8)
@@ -250,6 +271,20 @@ contains
     pumas_frzcnt(:ncol,:) = real(frzcnt_in(:,trop_cloud_top_lev:), pumas_r8)
     pumas_frzdep(:ncol,:) = real(frzdep_in(:,trop_cloud_top_lev:), pumas_r8)
     pumas_frzimm(:ncol,:) = real(frzimm_in(:,trop_cloud_top_lev:), pumas_r8)
+
+    ! Zero host tendency accumulators before the microphysics subcycle
+    airT_tend(:,:)     = 0.0_kind_phys
+    airq_tend(:,:)     = 0.0_kind_phys
+    cldliq_tend(:,:)   = 0.0_kind_phys
+    cldice_tend(:,:)   = 0.0_kind_phys
+    numliq_tend(:,:)   = 0.0_kind_phys
+    numice_tend(:,:)   = 0.0_kind_phys
+    rainliq_tend(:,:)  = 0.0_kind_phys
+    snowice_tend(:,:)  = 0.0_kind_phys
+    numrain_tend(:,:)  = 0.0_kind_phys
+    numsnow_tend(:,:)  = 0.0_kind_phys
+    graupice_tend(:,:) = 0.0_kind_phys
+    numgraup_tend(:,:) = 0.0_kind_phys
 
   end subroutine micro_pumas_ccpp_dimensions_pre_run
 

@@ -29,6 +29,13 @@
   dimensions = ()
   type = integer
   intent = in
+[micro_mg_num_steps]
+  standard_name = number_of_microphysics_substeps
+  long_name = number of substeps for the microphysics
+  units = count
+  dimensions = ()
+  type = integer
+  intent = in
 [rair]
   standard_name = gas_constant_of_dry_air
   long_name = ideal gas constant for dry air
@@ -125,6 +132,70 @@
   kind = kind_phys
   intent = in
   advected = true
+[pumas_cldliq]
+  standard_name = pumas_cloud_liquid_water_mixing_ratio_wrt_moist_air_and_condensed_water
+  long_name = microphysics cloud liquid mixing ratio wrt moist air and condensed water
+  units = kg kg-1
+  dimensions = (microphysics_horizontal_loop_extent, microphysics_vertical_layer_dimension)
+  type = real
+  kind = pumas_r8
+  intent = in
+[pumas_numliq]
+  standard_name = pumas_mass_number_concentration_of_cloud_liquid_water_droplets_in_moist_air_and_condensed_water
+  long_name = microphysics mass number concentration of cloud liquid wrt moist air and condensed water
+  units = kg-1
+  dimensions = (microphysics_horizontal_loop_extent, microphysics_vertical_layer_dimension)
+  type = real
+  kind = pumas_r8
+  intent = in
+[pumas_cldice]
+  standard_name = pumas_cloud_ice_mixing_ratio_wrt_moist_air_and_condensed_water
+  long_name = microphysics cloud ice mixing ratio wrt moist air and condensed water
+  units = kg kg-1
+  dimensions = (microphysics_horizontal_loop_extent, microphysics_vertical_layer_dimension)
+  type = real
+  kind = pumas_r8
+  intent = in
+[pumas_numice]
+  standard_name = pumas_mass_number_concentration_of_cloud_ice_water_crystals_in_moist_air_and_condensed_water
+  long_name = microphysics mass number concentration of cloud ice wrt moist air and condensed water
+  units = kg-1
+  dimensions = (microphysics_horizontal_loop_extent, microphysics_vertical_layer_dimension)
+  type = real
+  kind = pumas_r8
+  intent = in
+[pumas_snowice]
+  standard_name = pumas_snow_mixing_ratio_wrt_moist_air_and_condensed_water
+  long_name = microphysics snow mixing ratio wrt moist air and condensed water
+  units = kg kg-1
+  dimensions = (microphysics_horizontal_loop_extent, microphysics_vertical_layer_dimension)
+  type = real
+  kind = pumas_r8
+  intent = in
+[pumas_numsnow]
+  standard_name = pumas_mass_number_concentration_of_snow_crystals_in_moist_air_and_condensed_water
+  long_name = microphysics mass number concentration of snow wrt moist air and condensed water
+  units = kg-1
+  dimensions = (microphysics_horizontal_loop_extent, microphysics_vertical_layer_dimension)
+  type = real
+  kind = pumas_r8
+  intent = in
+[pumas_graupice_state]
+  standard_name = pumas_substepped_graupel_water_mixing_ratio_wrt_moist_air_and_condensed_water
+  long_name = substep-updated microphysics graupel mixing ratio wrt moist air and condensed water
+  units = kg kg-1
+  dimensions = (microphysics_horizontal_loop_extent, microphysics_vertical_layer_dimension)
+  type = real
+  kind = pumas_r8
+  intent = in
+[pumas_numgraup_state]
+  standard_name = pumas_substepped_mass_number_concentration_of_graupel_particles_in_moist_air_and_condensed_water
+  long_name = substep-updated microphysics mass number concentration of graupel wrt moist air and condensed water
+  units = kg-1
+  dimensions = (microphysics_horizontal_loop_extent, microphysics_vertical_layer_dimension)
+  type = real
+  kind = pumas_r8
+  intent = in
 [strat_cldfrc]
   standard_name = stratiform_cloud_area_fraction
   long_name = stratiform cloud area fraction

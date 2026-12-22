@@ -9,8 +9,12 @@ contains
 
   !> \section arg_table_pumas_post_main_run Argument Table
   !! \htmlinclude pumas_post_main_run.html
-  subroutine pumas_post_main_run(ncol, nlev, trop_cloud_top_lev, rair, pmid, temp, &
-                cldliq, numliq, cldice, numice, snow, numsnow, graupel, numgraup,  &
+  subroutine pumas_post_main_run(ncol, nlev, trop_cloud_top_lev, micro_mg_num_steps, &
+                rair, pmid, temp,                                                    &
+                cldliq, numliq, cldice, numice, snow, numsnow, graupel, numgraup,    &
+                pumas_cldliq, pumas_numliq, pumas_cldice, pumas_numice,              &
+                pumas_snowice, pumas_numsnow, pumas_graupice_state,                  &
+                pumas_numgraup_state,                                                &
                 strat_cldfrc, effi, dei, pgam, lamc, rel, des, degrau, errmsg, errcode)
     use ccpp_kinds,        only: kind_phys
     use pumas_kinds,       only: pumas_r8=>kind_r8
@@ -22,6 +26,7 @@ contains
     integer,                 intent(in)  :: nlev
     integer,                 intent(in)  :: trop_cloud_top_lev  ! Index of the top model level for which
                                                                 ! tropospheric cloud physics is run (index)
+    integer,                 intent(in)  :: micro_mg_num_steps  ! number of microphysics substeps (count)
     real(kind_phys),                 intent(in)  :: rair        ! gas constant of dry air (J kg-1 K-1)
     real(kind_phys), dimension(:,:), intent(in)  :: pmid        ! layer midpoint pressure (Pa)
     real(kind_phys), dimension(:,:), intent(in)  :: temp        ! air temperature, before microphysics heating is applied (K)
@@ -33,6 +38,16 @@ contains
     real(kind_phys), dimension(:,:), intent(in)  :: numsnow     ! updated snow number concentration (kg-1)
     real(kind_phys), dimension(:,:), intent(in)  :: graupel     ! updated graupel mixing ratio (kg/kg)
     real(kind_phys), dimension(:,:), intent(in)  :: numgraup    ! updated graupel number concentration (kg-1)
+    ! Substep-updated PUMAS working state on trop_cloud_top_lev:nlev (used when
+    ! micro_mg_num_steps > 1 to match CAM7 state_loc%q bit-for-bit)
+    real(pumas_r8),  dimension(:,:), intent(in)  :: pumas_cldliq
+    real(pumas_r8),  dimension(:,:), intent(in)  :: pumas_numliq
+    real(pumas_r8),  dimension(:,:), intent(in)  :: pumas_cldice
+    real(pumas_r8),  dimension(:,:), intent(in)  :: pumas_numice
+    real(pumas_r8),  dimension(:,:), intent(in)  :: pumas_snowice
+    real(pumas_r8),  dimension(:,:), intent(in)  :: pumas_numsnow
+    real(pumas_r8),  dimension(:,:), intent(in)  :: pumas_graupice_state
+    real(pumas_r8),  dimension(:,:), intent(in)  :: pumas_numgraup_state
     real(kind_phys), dimension(:,:), intent(in)  :: strat_cldfrc! total stratiform cloud area fraction (= ast)
     real(kind_phys), dimension(:,:), intent(out) :: effi       ! ice effective radius (micron)
     real(kind_phys), dimension(:,:), intent(out) :: dei        ! ice effective diameter for radiation (micron)
@@ -60,16 +75,43 @@ contains
     real(pumas_r8) :: qg(ncol, nlev)       ! grid-mean graupel mixing ratio
     real(pumas_r8) :: ng(ncol, nlev)       ! grid-mean graupel number conc
     real(pumas_r8) :: dgout2(ncol, nlev)   ! mean graupel particle diameter
+    real(pumas_r8) :: cldliq_loc(ncol, nlev)
+    real(pumas_r8) :: numliq_loc(ncol, nlev)
+    real(pumas_r8) :: cldice_loc(ncol, nlev)
+    real(pumas_r8) :: numice_loc(ncol, nlev)
 
     errmsg = ' '
     errcode = 0
 
+    ! Use host constituents by default; for micro_mg_num_steps > 1, use the
+    ! substep-updated PUMAS working state on trop_cloud_top_lev:nlev to stay
+    ! bit-for-bit with CAM7's state_loc%q.
+    cldliq_loc(:,:) = real(cldliq(:ncol,:), pumas_r8)
+    numliq_loc(:,:) = real(numliq(:ncol,:), pumas_r8)
+    cldice_loc(:,:) = real(cldice(:ncol,:), pumas_r8)
+    numice_loc(:,:) = real(numice(:ncol,:), pumas_r8)
+    qs(:,:)         = real(snow(:ncol,:), pumas_r8)
+    ns(:,:)         = real(numsnow(:ncol,:), pumas_r8)
+    qg(:,:)         = real(graupel(:ncol,:), pumas_r8)
+    ng(:,:)         = real(numgraup(:ncol,:), pumas_r8)
+
+    if (micro_mg_num_steps > 1) then
+      cldliq_loc(:,trop_cloud_top_lev:) = pumas_cldliq(:ncol,:)
+      numliq_loc(:,trop_cloud_top_lev:) = pumas_numliq(:ncol,:)
+      cldice_loc(:,trop_cloud_top_lev:) = pumas_cldice(:ncol,:)
+      numice_loc(:,trop_cloud_top_lev:) = pumas_numice(:ncol,:)
+      qs(:,trop_cloud_top_lev:)         = pumas_snowice(:ncol,:)
+      ns(:,trop_cloud_top_lev:)         = pumas_numsnow(:ncol,:)
+      qg(:,trop_cloud_top_lev:)         = pumas_graupice_state(:ncol,:)
+      ng(:,trop_cloud_top_lev:)         = pumas_numgraup_state(:ncol,:)
+    end if
+
     ! Ice effective radius is recomputed here from the post-microphysics
     ! grid-mean in-cloud ice, NOT from the raw per-substep value PUMAS returns.
     ! PUMAS uses the total stratiform fraction for ice cloud (icecldf = ast).
-    icimrst(:,:) = min(real(cldice(:ncol,:), pumas_r8) / &
+    icimrst(:,:) = min(cldice_loc(:,:) / &
                 max(mincld, real(strat_cldfrc(:ncol,:), pumas_r8)), 0.005_pumas_r8)
-    niic(:,:)   =    real(numice(:ncol,:), pumas_r8) / &
+    niic(:,:)   =    numice_loc(:,:) / &
                 max(mincld, real(strat_cldfrc(:ncol,:), pumas_r8))
 
     rei(:,:) = 25._pumas_r8
@@ -98,9 +140,9 @@ contains
     ! PUMAS uses the total stratiform fraction for liquid cloud (liqcldf = ast)
     rho(:,:)     = real(pmid(:ncol,:), pumas_r8) / &
                 (real(rair, pumas_r8) * real(temp(:ncol,:), pumas_r8))
-    icwmrst(:,:) = min(real(cldliq(:ncol,:), pumas_r8) / &
+    icwmrst(:,:) = min(cldliq_loc(:,:) / &
                 max(mincld, real(strat_cldfrc(:ncol,:), pumas_r8)), 0.005_pumas_r8)
-    ncic(:,:)   =    real(numliq(:ncol,:), pumas_r8) / &
+    ncic(:,:)   =    numliq_loc(:,:) / &
                 max(mincld, real(strat_cldfrc(:ncol,:), pumas_r8))
 
     mu(:,:)      = 0._pumas_r8
@@ -128,9 +170,6 @@ contains
     end where
 
     ! Snow effective diameter for radiation, from the post-microphysics grid-mean snow
-    qs(:,:) = real(snow(:ncol,:), pumas_r8)
-    ns(:,:) = real(numsnow(:ncol,:), pumas_r8)
-
     dsout2(:,:) = 0._pumas_r8
     desm(:,:)   = 0._pumas_r8
     where (qs(:,trop_cloud_top_lev:) >= 1.e-7_pumas_r8)
@@ -145,9 +184,6 @@ contains
     des(:ncol,:) = real(desm(:,:) * 1.e6_pumas_r8, kind_phys)
 
     ! Graupel effective diameter for radiation, from the post-microphysics grid-mean graupel
-    qg(:,:) = real(graupel(:ncol,:), pumas_r8)
-    ng(:,:) = real(numgraup(:ncol,:), pumas_r8)
-
     dgout2(:,:) = 0._pumas_r8
     where (qg(:,trop_cloud_top_lev:) >= 1.e-7_pumas_r8)
       dgout2(:,trop_cloud_top_lev:) = avg_diameter( &

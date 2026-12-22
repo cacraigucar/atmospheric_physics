@@ -23,6 +23,21 @@
   type = integer
   dimensions = ()
   intent = in
+[micro_mg_num_steps]
+  standard_name = number_of_microphysics_substeps
+  long_name = number of substeps for the microphysics
+  units = count
+  dimensions = ()
+  type = integer
+  intent = in
+[micro_mg_warm_rain]
+  standard_name = control_for_warm_rain_method
+  long_name = warm rain method (kk2000, sb2001, tau, emulated)
+  units = none
+  dimensions = ()
+  type = character
+  kind = len=*
+  intent = in
 [qcsinksum_rate1ord]
   standard_name = direct_conversion_rate_of_stratiform_cloud_water_to_precipitation_for_scavenging
   long_name = direct conversion rate of stratiform cloud water to precipitation
@@ -46,15 +61,7 @@
   dimensions = (horizontal_loop_extent, vertical_layer_dimension)
   type = real
   kind = kind_phys
-  intent = out
-[pumas_airT_tend]
-  standard_name = tendency_of_pumas_dry_air_enthalpy_at_constant_pressure
-  long_name = microphysics tendency of dry air enthalpy at constant pressure
-  units = J kg-1 s-1
-  dimensions = (microphysics_horizontal_loop_extent, microphysics_vertical_layer_dimension)
-  type = real
-  kind = pumas_r8
-  intent = in
+  intent = inout
 [airq_tend]
   standard_name = tendency_of_water_vapor_mixing_ratio_wrt_moist_air_and_condensed_water
   long_name = tendency of water vapor mixing ratio wrt moist air and condensed water
@@ -62,16 +69,8 @@
   dimensions = (horizontal_loop_extent, vertical_layer_dimension)
   type = real
   kind = kind_phys
-  intent = out
+  intent = inout
   constituent = true
-[pumas_airq_tend]
-  standard_name = tendency_of_pumas_water_vapor_mixing_ratio_wrt_moist_air_and_condensed_water
-  long_name = microphysics tendency of water vapor mixing ratio wrt moist air and condensed water
-  units = kg kg-1 s-1
-  dimensions = (microphysics_horizontal_loop_extent, microphysics_vertical_layer_dimension)
-  type = real
-  kind = pumas_r8
-  intent = in
 [cldliq_tend]
   standard_name = tendency_of_cloud_liquid_water_mixing_ratio_wrt_moist_air_and_condensed_water
   long_name = tendency of cloud liquid water mixing ratio wrt moist air and condensed water
@@ -79,16 +78,8 @@
   dimensions = (horizontal_loop_extent, vertical_layer_dimension)
   type = real
   kind = kind_phys
-  intent = out
+  intent = inout
   constituent = true
-[pumas_cldliq_tend]
-  standard_name = tendency_of_pumas_cloud_liquid_water_mixing_ratio_wrt_moist_air_and_condensed_water
-  long_name = microphysics tendency of cloud liquid water mixing ratio wrt moist air and condensed water
-  units = kg kg-1 s-1
-  dimensions = (microphysics_horizontal_loop_extent, microphysics_vertical_layer_dimension)
-  type = real
-  kind = pumas_r8
-  intent = in
 [cldice_tend]
   standard_name = tendency_of_cloud_ice_mixing_ratio_wrt_moist_air_and_condensed_water
   long_name = tendency of cloud ice mixing ratio wrt moist air and condensed water
@@ -96,16 +87,8 @@
   dimensions = (horizontal_loop_extent, vertical_layer_dimension)
   type = real
   kind = kind_phys
-  intent = out
+  intent = inout
   constituent = true
-[pumas_cldice_tend]
-  standard_name = tendency_of_pumas_cloud_ice_mixing_ratio_wrt_moist_air_and_condensed_water
-  long_name = microphysics tendency of cloud ice mixing ratio wrt moist air and condensed water
-  units = kg kg-1 s-1
-  dimensions = (microphysics_horizontal_loop_extent, microphysics_vertical_layer_dimension)
-  type = real
-  kind = pumas_r8
-  intent = in
 [numliq_tend]
   standard_name = tendency_of_mass_number_concentration_of_cloud_liquid_water_droplets_in_moist_air_and_condensed_water
   long_name = mass number concentration of cloud liquid water wrt moist air and condensed water
@@ -113,16 +96,8 @@
   dimensions = (horizontal_loop_extent, vertical_layer_dimension)
   type = real
   kind = kind_phys
-  intent = out
+  intent = inout
   constituent = true
-[pumas_numliq_tend]
-  standard_name = tendency_of_pumas_mass_number_concentration_of_cloud_liquid_water_droplets_in_moist_air_and_condensed_water
-  long_name = microphysics mass number concentration of cloud liquid water wrt moist air and condensed water
-  units = kg-1 s-1
-  dimensions = (microphysics_horizontal_loop_extent, microphysics_vertical_layer_dimension)
-  type = real
-  kind = pumas_r8
-  intent = in
 [numice_tend]
   standard_name = tendency_of_mass_number_concentration_of_cloud_ice_water_crystals_in_moist_air_and_condensed_water
   long_name = mass number concentration of cloud ice wrt moist air and condensed water
@@ -130,16 +105,8 @@
   dimensions = (horizontal_loop_extent, vertical_layer_dimension)
   type = real
   kind = kind_phys
-  intent = out
+  intent = inout
   constituent = true
-[pumas_numice_tend]
-  standard_name = tendency_of_pumas_mass_number_concentration_of_cloud_ice_water_crystals_in_moist_air_and_condensed_water
-  long_name = microphysics mass number concentration of cloud ice wrt moist air and condensed water
-  units = kg-1 s-1
-  dimensions = (microphysics_horizontal_loop_extent, microphysics_vertical_layer_dimension)
-  type = real
-  kind = pumas_r8
-  intent = in
 [rainliq_tend]
   standard_name = tendency_of_rain_mixing_ratio_wrt_moist_air_and_condensed_water
   long_name = tendency of rain mixing ratio wrt moist air and condensed water
@@ -147,33 +114,17 @@
   dimensions = (horizontal_loop_extent, vertical_layer_dimension)
   type = real
   kind = kind_phys
-  intent = out
+  intent = inout
   constituent = true
-[pumas_rainliq_tend]
-  standard_name = tendency_of_pumas_rain_mixing_ratio_wrt_moist_air_and_condensed_water
-  long_name = microphysics tendency of rain mixing ratio wrt moist air and condensed water
-  units = kg kg-1 s-1
-  dimensions = (microphysics_horizontal_loop_extent, microphysics_vertical_layer_dimension)
-  type = real
-  kind = pumas_r8
-  intent = in
 [snowice_tend]
   standard_name = tendency_of_snow_mixing_ratio_wrt_moist_air_and_condensed_water
-  long_name = tendency of rain mixing ratio wrt moist air and condensed water
+  long_name = tendency of snow mixing ratio wrt moist air and condensed water
   units = kg kg-1 s-1
   dimensions = (horizontal_loop_extent, vertical_layer_dimension)
   type = real
   kind = kind_phys
-  intent = out
+  intent = inout
   constituent = true
-[pumas_snowice_tend]
-  standard_name = tendency_of_pumas_snow_mixing_ratio_wrt_moist_air_and_condensed_water
-  long_name = microphysics tendency of rain mixing ratio wrt moist air and condensed water
-  units = kg kg-1 s-1
-  dimensions = (microphysics_horizontal_loop_extent, microphysics_vertical_layer_dimension)
-  type = real
-  kind = pumas_r8
-  intent = in
 [numrain_tend]
   standard_name = tendency_of_mass_number_concentration_of_rain_drops_in_moist_air_and_condensed_water
   long_name = tendency of mass number concentration of rain wrt moist air and condensed water
@@ -181,16 +132,8 @@
   dimensions = (horizontal_loop_extent, vertical_layer_dimension)
   type = real
   kind = kind_phys
-  intent = out
+  intent = inout
   constituent = true
-[pumas_numrain_tend]
-  standard_name = tendency_of_pumas_mass_number_concentration_of_rain_drops_in_moist_air_and_condensed_water
-  long_name = microphysics tendency of mass number concentration of rain wrt moist air and condensed water
-  units = kg-1 s-1
-  dimensions = (microphysics_horizontal_loop_extent, microphysics_vertical_layer_dimension)
-  type = real
-  kind = pumas_r8
-  intent = in
 [numsnow_tend]
   standard_name = tendency_of_mass_number_concentration_of_snow_crystals_in_moist_air_and_condensed_water
   long_name = tendency of mass number concentration of snow wrt moist air and condensed water
@@ -198,16 +141,8 @@
   dimensions = (horizontal_loop_extent, vertical_layer_dimension)
   type = real
   kind = kind_phys
-  intent = out
+  intent = inout
   constituent = true
-[pumas_numsnow_tend]
-  standard_name = tendency_of_pumas_mass_number_concentration_of_snow_crystals_in_moist_air_and_condensed_water
-  long_name = microphysics tendency of mass number concentration of snow wrt moist air and condensed water
-  units = kg-1 s-1
-  dimensions = (microphysics_horizontal_loop_extent, microphysics_vertical_layer_dimension)
-  type = real
-  kind = pumas_r8
-  intent = in
 [graupice_tend]
   standard_name = tendency_of_graupel_water_mixing_ratio_wrt_moist_air_and_condensed_water
   long_name = tendency of graupel mixing ratio wrt moist air and condensed water
@@ -215,16 +150,8 @@
   dimensions = (horizontal_loop_extent, vertical_layer_dimension)
   type = real
   kind = kind_phys
-  intent = out
+  intent = inout
   constituent = true
-[pumas_graupice_tend]
-  standard_name = tendency_of_pumas_graupel_water_mixing_ratio_wrt_moist_air_and_condensed_water
-  long_name = microphysics tendency of graupel mixing ratio wrt moist air and condensed water
-  units = kg kg-1 s-1
-  dimensions = (microphysics_horizontal_loop_extent, microphysics_vertical_layer_dimension)
-  type = real
-  kind = pumas_r8
-  intent = in
 [numgraup_tend]
   standard_name = tendency_of_mass_number_concentration_of_graupel_particles_in_moist_air_and_condensed_water
   long_name = tendency of mass number concentration of graupel wrt moist air and condensed water
@@ -232,16 +159,8 @@
   dimensions = (horizontal_loop_extent, vertical_layer_dimension)
   type = real
   kind = kind_phys
-  intent = out
+  intent = inout
   constituent = true
-[pumas_numgraup_tend]
-  standard_name = tendency_of_pumas_mass_number_concentration_of_graupel_particles_in_moist_air_and_condensed_water
-  long_name = microphysics tendency of mass number concentration of graupel wrt moist air and condensed water
-  units = kg-1 s-1
-  dimensions = (microphysics_horizontal_loop_extent, microphysics_vertical_layer_dimension)
-  type = real
-  kind = pumas_r8
-  intent = in
 [effc]
   standard_name = effective_radius_of_stratiform_cloud_liquid_water_droplet
   long_name = effective radius of stratiform cloud liquid water particle
@@ -1174,7 +1093,7 @@
   units = none
   dimensions = ()
   type = proc_rates_type
-  intent = in
+  intent = inout
 [wsedl]
   standard_name = sedimentation_velocity_of_liquid_stratus_cloud_droplet
   long_name = sedimentation velocity of liquid stratus cloud droplet

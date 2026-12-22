@@ -181,6 +181,12 @@
   type = integer
   dimensions = ()
   intent = in
+[ micro_mg_num_steps ]
+  standard_name = number_of_microphysics_substeps
+  units = count
+  type = integer
+  dimensions = ()
+  intent = in
 [ dtime ]
   standard_name = timestep_for_physics
   units = s
@@ -324,6 +330,78 @@
   dimensions = (horizontal_loop_extent, vertical_layer_dimension)
   intent = in
   advected = true
+[ pumas_airT ]
+  standard_name = pumas_air_temperature
+  units = K
+  type = real | kind = pumas_r8
+  dimensions = (microphysics_horizontal_loop_extent, microphysics_vertical_layer_dimension)
+  intent = in
+[ pumas_airq ]
+  standard_name = pumas_water_vapor_mixing_ratio_wrt_moist_air_and_condensed_water
+  units = kg kg-1
+  type = real | kind = pumas_r8
+  dimensions = (microphysics_horizontal_loop_extent, microphysics_vertical_layer_dimension)
+  intent = in
+[ pumas_cldliq ]
+  standard_name = pumas_cloud_liquid_water_mixing_ratio_wrt_moist_air_and_condensed_water
+  units = kg kg-1
+  type = real | kind = pumas_r8
+  dimensions = (microphysics_horizontal_loop_extent, microphysics_vertical_layer_dimension)
+  intent = in
+[ pumas_cldice ]
+  standard_name = pumas_cloud_ice_mixing_ratio_wrt_moist_air_and_condensed_water
+  units = kg kg-1
+  type = real | kind = pumas_r8
+  dimensions = (microphysics_horizontal_loop_extent, microphysics_vertical_layer_dimension)
+  intent = in
+[ pumas_numliq ]
+  standard_name = pumas_mass_number_concentration_of_cloud_liquid_water_droplets_in_moist_air_and_condensed_water
+  units = kg-1
+  type = real | kind = pumas_r8
+  dimensions = (microphysics_horizontal_loop_extent, microphysics_vertical_layer_dimension)
+  intent = in
+[ pumas_numice ]
+  standard_name = pumas_mass_number_concentration_of_cloud_ice_water_crystals_in_moist_air_and_condensed_water
+  units = kg-1
+  type = real | kind = pumas_r8
+  dimensions = (microphysics_horizontal_loop_extent, microphysics_vertical_layer_dimension)
+  intent = in
+[ pumas_rainliq ]
+  standard_name = pumas_rain_mixing_ratio_wrt_moist_air_and_condensed_water
+  units = kg kg-1
+  type = real | kind = pumas_r8
+  dimensions = (microphysics_horizontal_loop_extent, microphysics_vertical_layer_dimension)
+  intent = in
+[ pumas_numrain ]
+  standard_name = pumas_mass_number_concentration_of_rain_drops_in_moist_air_and_condensed_water
+  units = kg-1
+  type = real | kind = pumas_r8
+  dimensions = (microphysics_horizontal_loop_extent, microphysics_vertical_layer_dimension)
+  intent = in
+[ pumas_snowice ]
+  standard_name = pumas_snow_mixing_ratio_wrt_moist_air_and_condensed_water
+  units = kg kg-1
+  type = real | kind = pumas_r8
+  dimensions = (microphysics_horizontal_loop_extent, microphysics_vertical_layer_dimension)
+  intent = in
+[ pumas_numsnow ]
+  standard_name = pumas_mass_number_concentration_of_snow_crystals_in_moist_air_and_condensed_water
+  units = kg-1
+  type = real | kind = pumas_r8
+  dimensions = (microphysics_horizontal_loop_extent, microphysics_vertical_layer_dimension)
+  intent = in
+[ pumas_graupice_state ]
+  standard_name = pumas_substepped_graupel_water_mixing_ratio_wrt_moist_air_and_condensed_water
+  units = kg kg-1
+  type = real | kind = pumas_r8
+  dimensions = (microphysics_horizontal_loop_extent, microphysics_vertical_layer_dimension)
+  intent = in
+[ pumas_numgraup_state ]
+  standard_name = pumas_substepped_mass_number_concentration_of_graupel_particles_in_moist_air_and_condensed_water
+  units = kg-1
+  type = real | kind = pumas_r8
+  dimensions = (microphysics_horizontal_loop_extent, microphysics_vertical_layer_dimension)
+  intent = in
 [ ast ]
   standard_name = stratiform_cloud_area_fraction
   units = fraction
@@ -407,6 +485,12 @@
   units = J kg-1 s-1
   type = real | kind = kind_phys
   dimensions = (horizontal_loop_extent, vertical_layer_dimension)
+  intent = in
+[ pumas_tlat ]
+  standard_name = tendency_of_pumas_dry_air_enthalpy_at_constant_pressure
+  units = J kg-1 s-1
+  type = real | kind = pumas_r8
+  dimensions = (microphysics_horizontal_loop_extent, microphysics_vertical_layer_dimension)
   intent = in
 [ qvlat ]
   standard_name = tendency_of_pumas_water_vapor_mixing_ratio_wrt_moist_air_and_condensed_water

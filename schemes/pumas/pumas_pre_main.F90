@@ -37,11 +37,10 @@ module pumas_pre_main
      errmsg = ' '
      errcode = 0
 
-     ! PUMAS substepping (micro_mg_num_steps > 1) is not supported yet
-     if (micro_mg_num_steps /= 1) then
+     if (micro_mg_num_steps < 1) then
        errcode = 1
        write(errmsg, '(a,i0,a)') 'pumas_pre_main_init: micro_mg_num_steps = ', &
-            micro_mg_num_steps, ' is not currently supported (only 1 is supported)'
+            micro_mg_num_steps, ' must be >= 1'
        return
      end if
 
