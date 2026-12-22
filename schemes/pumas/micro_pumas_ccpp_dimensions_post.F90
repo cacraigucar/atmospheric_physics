@@ -12,12 +12,12 @@ contains
   !! \htmlinclude micro_pumas_ccpp_dimensions_post_run.html
   subroutine micro_pumas_ccpp_dimensions_post_run(ncol, &
                    trop_cloud_top_lev, qcsinksum_rate1ord, pumas_qcsinksum_rate1ord, airT_tend,       &
-                   pumas_airT_tend, airq_tend, pumas_airq_tend,                                         &
-                   cldliq_tend, pumas_cldliq_tend, cldice_tend, pumas_cldice_tend, numliq_tend,         &
-                   pumas_numliq_tend, numice_tend, pumas_numice_tend, rainliq_tend, pumas_rainliq_tend, &
-                   snowice_tend, pumas_snowice_tend, numrain_tend, pumas_numrain_tend, numsnow_tend,    &
-                   pumas_numsnow_tend, graupice_tend, pumas_graupice_tend, numgraup_tend,               &
-                   pumas_numgraup_tend, effc, pumas_effc, effc_fn, pumas_effc_fn, effi, pumas_effi,     &
+                   pumas_airT_tend_sum, airq_tend, pumas_airq_tend_sum,                                         &
+                   cldliq_tend, pumas_cldliq_tend_sum, cldice_tend, pumas_cldice_tend_sum, numliq_tend,         &
+                   pumas_numliq_tend_sum, numice_tend, pumas_numice_tend_sum, rainliq_tend, pumas_rainliq_tend_sum, &
+                   snowice_tend, pumas_snowice_tend_sum, numrain_tend, pumas_numrain_tend_sum, numsnow_tend,    &
+                   pumas_numsnow_tend_sum, graupice_tend, pumas_graupice_tend_sum, numgraup_tend,               &
+                   pumas_numgraup_tend_sum, effc, pumas_effc, effc_fn, pumas_effc_fn, effi, pumas_effi,     &
                    sadice, pumas_sadice, sadsnow, pumas_sadsnow, prect, pumas_prect, preci, pumas_preci,&
                    prec_evap, pumas_prec_evap, am_evap_st, pumas_am_evap_st, prec_prod, pumas_prec_prod,&
                    cmeice, pumas_cmeice, deffi, pumas_deffi, pgamrad, pumas_pgamrad, lamcrad,           &
@@ -42,8 +42,15 @@ contains
                    diam_graup, pumas_diam_graup, freq_graup, pumas_freq_graup,                          &
                    freq_snow, pumas_freq_snow, freq_rain, pumas_freq_rain, frac_ice, pumas_frac_ice,    &
                    frac_cldliq_tend, pumas_frac_cldliq_tend, rain_evap, pumas_rain_evap,                &
-                   do_cldice, do_cldliq, proc_rates, wsedl,                                             &
-                   errmsg, errcode)
+                   do_cldice, do_cldliq, proc_rates, wsedl, micro_mg_num_steps,                         &
+                   host_airT, host_airq, host_cldliq, host_cldice, host_numliq, host_numice,            &
+                   host_rainliq, host_snowice, host_numrain, host_numsnow, host_graupice, host_numgraup,&
+                   pumas_loc_airT, pumas_loc_airq, pumas_loc_cldliq, pumas_loc_cldice,                  &
+                   pumas_loc_numliq, pumas_loc_numice, pumas_loc_rainliq, pumas_loc_snowice,            &
+                   pumas_loc_numrain, pumas_loc_numsnow, pumas_loc_graupice, pumas_loc_numgraup,        &
+                   local_airT, local_airq, local_cldliq, local_cldice, local_numliq, local_numice,      &
+                   local_rainliq, local_snowice, local_numrain, local_numsnow, local_graupice,          &
+                   local_numgraup, errmsg, errcode)
 
     use pumas_kinds,       only: pumas_r8=>kind_r8
     use ccpp_kinds,        only: kind_phys
@@ -57,30 +64,30 @@ contains
 
     !microphysics direct conversion rate of stratiform cloud water to precipitation (s-1)
     real(pumas_r8), intent(in) :: pumas_qcsinksum_rate1ord(:, :)
-    !microphysics tendency of dry air enthalpy at constant pressure (J kg-1 s-1)
-    real(pumas_r8), intent(in) :: pumas_airT_tend(:, :)
-    !microphysics tendency of water vapor mixing ratio wrt moist air and condensed water (kg kg-1 s-1)
-    real(pumas_r8), intent(in) :: pumas_airq_tend(:, :)
-    !microphysics tendency of cloud liquid water mixing ratio wrt moist air and condensed water (kg kg-1 s-1)
-    real(pumas_r8), intent(in) :: pumas_cldliq_tend(:, :)
-    !microphysics tendency of cloud ice mixing ratio wrt moist air and condensed water (kg kg-1 s-1)
-    real(pumas_r8), intent(in) :: pumas_cldice_tend(:, :)
-    !microphysics tendency of mass number concentration of cloud liquid water wrt moist air and condensed water (kg-1 s-1)
-    real(pumas_r8), intent(in) :: pumas_numliq_tend(:, :)
-    !microphysics tendency of mass number concentration of cloud ice wrt moist air and condensed water (kg-1 s-1)
-    real(pumas_r8), intent(in) :: pumas_numice_tend(:, :)
-    !microphysics tendency of rain mixing ratio wrt moist air and condensed water (kg kg-1 s-1)
-    real(pumas_r8), intent(in) :: pumas_rainliq_tend(:, :)
-    !microphysics tendency of snow mixing ratio wrt moist air and condensed water (kg kg-1 s-1)
-    real(pumas_r8), intent(in) :: pumas_snowice_tend(:, :)
-    !microphysics tendency of mass number concentration of rain wrt moist air and condensed water (kg-1 s-1)
-    real(pumas_r8), intent(in) :: pumas_numrain_tend(:, :)
-    !microphysics tendency of mass number concentration of snow wrt moist air and condensed water (kg-1 s-1)
-    real(pumas_r8), intent(in) :: pumas_numsnow_tend(:, :)
-    !microphysics tendency of graupel mixing ratio wrt moist air and condensed water (kg kg-1 s-1)
-    real(pumas_r8), intent(in) :: pumas_graupice_tend(:, :)
-    !microphysics tendency of mass number concentration of graupel wrt moist air and condensed water (kg-1 s-1)
-    real(pumas_r8), intent(in) :: pumas_numgraup_tend(:, :)
+    !microphysics tendency of dry air enthalpy at constant pressure (J kg-1 s-1), summed over substeps
+    real(pumas_r8), intent(in) :: pumas_airT_tend_sum(:, :)
+    !microphysics tendency of water vapor mixing ratio (kg kg-1 s-1), summed over substeps
+    real(pumas_r8), intent(in) :: pumas_airq_tend_sum(:, :)
+    !microphysics tendency of cloud liquid water mixing ratio (kg kg-1 s-1), summed over substeps
+    real(pumas_r8), intent(in) :: pumas_cldliq_tend_sum(:, :)
+    !microphysics tendency of cloud ice mixing ratio (kg kg-1 s-1), summed over substeps
+    real(pumas_r8), intent(in) :: pumas_cldice_tend_sum(:, :)
+    !microphysics tendency of mass number concentration of cloud liquid water (kg-1 s-1), summed over substeps
+    real(pumas_r8), intent(in) :: pumas_numliq_tend_sum(:, :)
+    !microphysics tendency of mass number concentration of cloud ice (kg-1 s-1), summed over substeps
+    real(pumas_r8), intent(in) :: pumas_numice_tend_sum(:, :)
+    !microphysics tendency of rain mixing ratio (kg kg-1 s-1), summed over substeps
+    real(pumas_r8), intent(in) :: pumas_rainliq_tend_sum(:, :)
+    !microphysics tendency of snow mixing ratio (kg kg-1 s-1), summed over substeps
+    real(pumas_r8), intent(in) :: pumas_snowice_tend_sum(:, :)
+    !microphysics tendency of mass number concentration of rain (kg-1 s-1), summed over substeps
+    real(pumas_r8), intent(in) :: pumas_numrain_tend_sum(:, :)
+    !microphysics tendency of mass number concentration of snow (kg-1 s-1), summed over substeps
+    real(pumas_r8), intent(in) :: pumas_numsnow_tend_sum(:, :)
+    !microphysics tendency of graupel mixing ratio (kg kg-1 s-1), summed over substeps
+    real(pumas_r8), intent(in) :: pumas_graupice_tend_sum(:, :)
+    !microphysics tendency of mass number concentration of graupel (kg-1 s-1), summed over substeps
+    real(pumas_r8), intent(in) :: pumas_numgraup_tend_sum(:, :)
     !microphysics effective radius of stratiform cloud liquid water particle (um)
     real(pumas_r8), intent(in) :: pumas_effc(:, :)
     !microphysics effective radius of stratiform cloud liquid water particle assuming droplet number concentration of 1e8 kg-1 (um)
@@ -344,24 +351,73 @@ contains
     type(proc_rates_type), intent(in) :: proc_rates
     !sedimentation velocity of liquid stratus cloud droplet (m s-1)
     real(kind_phys), intent(out) :: wsedl(:, :)
+    !number of microphysics substeps (count)
+    integer, intent(in) :: micro_mg_num_steps
+
+    !host model state before microphysics, used above the microphysics levels
+    real(kind_phys), intent(in) :: host_airT(:, :)     !air temperature (K)
+    real(kind_phys), intent(in) :: host_airq(:, :)     !water vapor mixing ratio (kg kg-1)
+    real(kind_phys), intent(in) :: host_cldliq(:, :)   !cloud liquid water mixing ratio (kg kg-1)
+    real(kind_phys), intent(in) :: host_cldice(:, :)   !cloud ice mixing ratio (kg kg-1)
+    real(kind_phys), intent(in) :: host_numliq(:, :)   !cloud liquid number concentration (kg-1)
+    real(kind_phys), intent(in) :: host_numice(:, :)   !cloud ice number concentration (kg-1)
+    real(kind_phys), intent(in) :: host_rainliq(:, :)  !rain mixing ratio (kg kg-1)
+    real(kind_phys), intent(in) :: host_snowice(:, :)  !snow mixing ratio (kg kg-1)
+    real(kind_phys), intent(in) :: host_numrain(:, :)  !rain number concentration (kg-1)
+    real(kind_phys), intent(in) :: host_numsnow(:, :)  !snow number concentration (kg-1)
+    real(kind_phys), intent(in) :: host_graupice(:, :) !graupel mixing ratio (kg kg-1)
+    real(kind_phys), intent(in) :: host_numgraup(:, :) !graupel number concentration (kg-1)
+
+    !PUMAS local state after the last microphysics substep (on PUMAS vertical levels)
+    real(pumas_r8), intent(in) :: pumas_loc_airT(:, :)     !air temperature (K)
+    real(pumas_r8), intent(in) :: pumas_loc_airq(:, :)     !water vapor mixing ratio (kg kg-1)
+    real(pumas_r8), intent(in) :: pumas_loc_cldliq(:, :)   !cloud liquid water mixing ratio (kg kg-1)
+    real(pumas_r8), intent(in) :: pumas_loc_cldice(:, :)   !cloud ice mixing ratio (kg kg-1)
+    real(pumas_r8), intent(in) :: pumas_loc_numliq(:, :)   !cloud liquid number concentration (kg-1)
+    real(pumas_r8), intent(in) :: pumas_loc_numice(:, :)   !cloud ice number concentration (kg-1)
+    real(pumas_r8), intent(in) :: pumas_loc_rainliq(:, :)  !rain mixing ratio (kg kg-1)
+    real(pumas_r8), intent(in) :: pumas_loc_snowice(:, :)  !snow mixing ratio (kg kg-1)
+    real(pumas_r8), intent(in) :: pumas_loc_numrain(:, :)  !rain number concentration (kg-1)
+    real(pumas_r8), intent(in) :: pumas_loc_numsnow(:, :)  !snow number concentration (kg-1)
+    real(pumas_r8), intent(in) :: pumas_loc_graupice(:, :) !graupel mixing ratio (kg kg-1)
+    real(pumas_r8), intent(in) :: pumas_loc_numgraup(:, :) !graupel number concentration (kg-1)
+
+    !PUMAS local state after the last microphysics substep (on host model vertical levels)
+    real(kind_phys), intent(out) :: local_airT(:, :)     !air temperature (K)
+    real(kind_phys), intent(out) :: local_airq(:, :)     !water vapor mixing ratio (kg kg-1)
+    real(kind_phys), intent(out) :: local_cldliq(:, :)   !cloud liquid water mixing ratio (kg kg-1)
+    real(kind_phys), intent(out) :: local_cldice(:, :)   !cloud ice mixing ratio (kg kg-1)
+    real(kind_phys), intent(out) :: local_numliq(:, :)   !cloud liquid number concentration (kg-1)
+    real(kind_phys), intent(out) :: local_numice(:, :)   !cloud ice number concentration (kg-1)
+    real(kind_phys), intent(out) :: local_rainliq(:, :)  !rain mixing ratio (kg kg-1)
+    real(kind_phys), intent(out) :: local_snowice(:, :)  !snow mixing ratio (kg kg-1)
+    real(kind_phys), intent(out) :: local_numrain(:, :)  !rain number concentration (kg-1)
+    real(kind_phys), intent(out) :: local_numsnow(:, :)  !snow number concentration (kg-1)
+    real(kind_phys), intent(out) :: local_graupice(:, :) !graupel mixing ratio (kg kg-1)
+    real(kind_phys), intent(out) :: local_numgraup(:, :) !graupel number concentration (kg-1)
 
     character(len=*), intent(out) :: errmsg  !PUMAS/CCPP error message (none)
     integer,            intent(out) :: errcode !CCPP error code (1)
+
+    real(pumas_r8) :: tend_scale  !factor to average the tendencies over the substeps (1)
 
     ! Set error variables
     errcode = 0
     errmsg = ''
 
+    ! The tendencies are averaged over the microphysics substeps
+    tend_scale = 1._pumas_r8 / micro_mg_num_steps
+
     ! Check that PUMAS did not produce tendencies for a cloud water species it is configured
     ! not to prognose
     if (.not. do_cldice) then
-       if (any(pumas_numice_tend(:ncol,:) /= 0.0_pumas_r8)) then
+       if (any(pumas_numice_tend_sum(:ncol,:) /= 0.0_pumas_r8)) then
           errcode = 1
           errmsg = "micro_pumas_ccpp_dimensions_post_run: ERROR - PUMAS microphysics is configured"// &
                " not to prognose cloud ice, but micro_pumas_ccpp_run has ice number tendencies."
           return
        end if
-       if (any(pumas_cldice_tend(:ncol,:) /= 0.0_pumas_r8)) then
+       if (any(pumas_cldice_tend_sum(:ncol,:) /= 0.0_pumas_r8)) then
           errcode = 1
           errmsg = "micro_pumas_ccpp_dimensions_post_run: ERROR - PUMAS microphysics is configured"// &
                " not to prognose cloud ice, but micro_pumas_ccpp_run has ice mass tendencies."
@@ -369,13 +425,13 @@ contains
        end if
     end if
     if (.not. do_cldliq) then
-       if (any(pumas_numliq_tend(:ncol,:) /= 0.0_pumas_r8)) then
+       if (any(pumas_numliq_tend_sum(:ncol,:) /= 0.0_pumas_r8)) then
           errcode = 1
           errmsg = "micro_pumas_ccpp_dimensions_post_run: ERROR - PUMAS microphysics is configured"// &
                " not to prognose cloud liquid, but micro_pumas_ccpp_run has liquid number tendencies."
           return
        end if
-       if (any(pumas_cldliq_tend(:ncol,:) /= 0.0_pumas_r8)) then
+       if (any(pumas_cldliq_tend_sum(:ncol,:) /= 0.0_pumas_r8)) then
           errcode = 1
           errmsg = "micro_pumas_ccpp_dimensions_post_run: ERROR - PUMAS microphysics is configured"// &
                " not to prognose cloud liquid, but micro_pumas_ccpp_run has liquid mass tendencies."
@@ -385,18 +441,18 @@ contains
 
     ! Copy PUMAS outputs (levels 1:micro_nlev) back onto host levels trop_cloud_top_lev:nlev.
     qcsinksum_rate1ord(:,trop_cloud_top_lev:)   = real(pumas_qcsinksum_rate1ord(:ncol,:), kind_phys)
-    airT_tend(:,trop_cloud_top_lev:)            = real(pumas_airT_tend(:ncol,:), kind_phys)
-    airq_tend(:,trop_cloud_top_lev:)            = real(pumas_airq_tend(:ncol,:), kind_phys)
-    cldliq_tend(:,trop_cloud_top_lev:)          = real(pumas_cldliq_tend(:ncol,:), kind_phys)
-    cldice_tend(:,trop_cloud_top_lev:)          = real(pumas_cldice_tend(:ncol,:), kind_phys)
-    numliq_tend(:,trop_cloud_top_lev:)          = real(pumas_numliq_tend(:ncol,:), kind_phys)
-    numice_tend(:,trop_cloud_top_lev:)          = real(pumas_numice_tend(:ncol,:), kind_phys)
-    rainliq_tend(:,trop_cloud_top_lev:)         = real(pumas_rainliq_tend(:ncol,:), kind_phys)
-    snowice_tend(:,trop_cloud_top_lev:)         = real(pumas_snowice_tend(:ncol,:), kind_phys)
-    numrain_tend(:,trop_cloud_top_lev:)         = real(pumas_numrain_tend(:ncol,:), kind_phys)
-    numsnow_tend(:,trop_cloud_top_lev:)         = real(pumas_numsnow_tend(:ncol,:), kind_phys)
-    graupice_tend(:,trop_cloud_top_lev:)        = real(pumas_graupice_tend(:ncol,:), kind_phys)
-    numgraup_tend(:,trop_cloud_top_lev:)        = real(pumas_numgraup_tend(:ncol,:), kind_phys)
+    airT_tend(:,trop_cloud_top_lev:)            = real(pumas_airT_tend_sum(:ncol,:) * tend_scale, kind_phys)
+    airq_tend(:,trop_cloud_top_lev:)            = real(pumas_airq_tend_sum(:ncol,:) * tend_scale, kind_phys)
+    cldliq_tend(:,trop_cloud_top_lev:)          = real(pumas_cldliq_tend_sum(:ncol,:) * tend_scale, kind_phys)
+    cldice_tend(:,trop_cloud_top_lev:)          = real(pumas_cldice_tend_sum(:ncol,:) * tend_scale, kind_phys)
+    numliq_tend(:,trop_cloud_top_lev:)          = real(pumas_numliq_tend_sum(:ncol,:) * tend_scale, kind_phys)
+    numice_tend(:,trop_cloud_top_lev:)          = real(pumas_numice_tend_sum(:ncol,:) * tend_scale, kind_phys)
+    rainliq_tend(:,trop_cloud_top_lev:)         = real(pumas_rainliq_tend_sum(:ncol,:) * tend_scale, kind_phys)
+    snowice_tend(:,trop_cloud_top_lev:)         = real(pumas_snowice_tend_sum(:ncol,:) * tend_scale, kind_phys)
+    numrain_tend(:,trop_cloud_top_lev:)         = real(pumas_numrain_tend_sum(:ncol,:) * tend_scale, kind_phys)
+    numsnow_tend(:,trop_cloud_top_lev:)         = real(pumas_numsnow_tend_sum(:ncol,:) * tend_scale, kind_phys)
+    graupice_tend(:,trop_cloud_top_lev:)        = real(pumas_graupice_tend_sum(:ncol,:) * tend_scale, kind_phys)
+    numgraup_tend(:,trop_cloud_top_lev:)        = real(pumas_numgraup_tend_sum(:ncol,:) * tend_scale, kind_phys)
     effc(:,trop_cloud_top_lev:)                 = real(pumas_effc(:ncol,:), kind_phys)
     effc_fn(:,trop_cloud_top_lev:)              = real(pumas_effc_fn(:ncol,:), kind_phys)
     effi(:,trop_cloud_top_lev:)                 = real(pumas_effi(:ncol,:), kind_phys)
@@ -526,6 +582,33 @@ contains
     frac_cldliq_tend(:,:trop_cloud_top_lev-1)     = 0._kind_phys
     rain_evap(:,:trop_cloud_top_lev-1)            = 0._kind_phys
     wsedl(:,:trop_cloud_top_lev-1)                = 0._kind_phys
+
+    ! Final PUMAS local state: the PUMAS levels hold the state after the last substep;
+    ! the levels above are not touched by the microphysics and keep the host model state.
+    local_airT(:,trop_cloud_top_lev:)     = real(pumas_loc_airT(:ncol,:), kind_phys)
+    local_airT(:,:trop_cloud_top_lev-1) = host_airT(:,:trop_cloud_top_lev-1)
+    local_airq(:,trop_cloud_top_lev:)     = real(pumas_loc_airq(:ncol,:), kind_phys)
+    local_airq(:,:trop_cloud_top_lev-1) = host_airq(:,:trop_cloud_top_lev-1)
+    local_cldliq(:,trop_cloud_top_lev:)   = real(pumas_loc_cldliq(:ncol,:), kind_phys)
+    local_cldliq(:,:trop_cloud_top_lev-1) = host_cldliq(:,:trop_cloud_top_lev-1)
+    local_cldice(:,trop_cloud_top_lev:)   = real(pumas_loc_cldice(:ncol,:), kind_phys)
+    local_cldice(:,:trop_cloud_top_lev-1) = host_cldice(:,:trop_cloud_top_lev-1)
+    local_numliq(:,trop_cloud_top_lev:)   = real(pumas_loc_numliq(:ncol,:), kind_phys)
+    local_numliq(:,:trop_cloud_top_lev-1) = host_numliq(:,:trop_cloud_top_lev-1)
+    local_numice(:,trop_cloud_top_lev:)   = real(pumas_loc_numice(:ncol,:), kind_phys)
+    local_numice(:,:trop_cloud_top_lev-1) = host_numice(:,:trop_cloud_top_lev-1)
+    local_rainliq(:,trop_cloud_top_lev:)  = real(pumas_loc_rainliq(:ncol,:), kind_phys)
+    local_rainliq(:,:trop_cloud_top_lev-1) = host_rainliq(:,:trop_cloud_top_lev-1)
+    local_snowice(:,trop_cloud_top_lev:)  = real(pumas_loc_snowice(:ncol,:), kind_phys)
+    local_snowice(:,:trop_cloud_top_lev-1) = host_snowice(:,:trop_cloud_top_lev-1)
+    local_numrain(:,trop_cloud_top_lev:)  = real(pumas_loc_numrain(:ncol,:), kind_phys)
+    local_numrain(:,:trop_cloud_top_lev-1) = host_numrain(:,:trop_cloud_top_lev-1)
+    local_numsnow(:,trop_cloud_top_lev:)  = real(pumas_loc_numsnow(:ncol,:), kind_phys)
+    local_numsnow(:,:trop_cloud_top_lev-1) = host_numsnow(:,:trop_cloud_top_lev-1)
+    local_graupice(:,trop_cloud_top_lev:) = real(pumas_loc_graupice(:ncol,:), kind_phys)
+    local_graupice(:,:trop_cloud_top_lev-1) = host_graupice(:,:trop_cloud_top_lev-1)
+    local_numgraup(:,trop_cloud_top_lev:) = real(pumas_loc_numgraup(:ncol,:), kind_phys)
+    local_numgraup(:,:trop_cloud_top_lev-1) = host_numgraup(:,:trop_cloud_top_lev-1)
 
   end subroutine micro_pumas_ccpp_dimensions_post_run
 

@@ -181,12 +181,6 @@
   type = integer
   dimensions = ()
   intent = in
-[ dtime ]
-  standard_name = timestep_for_physics
-  units = s
-  type = real | kind = kind_phys
-  dimensions = ()
-  intent = in
 [ gravit ]
   standard_name = standard_gravitational_acceleration
   units = m s-2
@@ -217,12 +211,6 @@
   type = real | kind = kind_phys
   dimensions = ()
   intent = in
-[ cpairv ]
-  standard_name = composition_dependent_specific_heat_of_dry_air_at_constant_pressure
-  units = J kg-1 K-1
-  type = real | kind = kind_phys
-  dimensions = (horizontal_loop_extent, vertical_layer_dimension)
-  intent = in
 [ micro_mg_warm_rain ]
   standard_name = control_for_warm_rain_method
   units = none
@@ -247,83 +235,78 @@
   type = real | kind = kind_phys
   dimensions = (horizontal_loop_extent, vertical_layer_dimension)
   intent = in
+[ t_loc ]
+  standard_name = air_temperature_of_pumas_local_state
+  units = K
+  type = real | kind = kind_phys
+  dimensions = (horizontal_loop_extent, vertical_layer_dimension)
+  intent = in
 [ q ]
-  standard_name = water_vapor_mixing_ratio_wrt_moist_air_and_condensed_water
+  standard_name = water_vapor_mixing_ratio_wrt_moist_air_and_condensed_water_of_pumas_local_state
   units = kg kg-1
   type = real | kind = kind_phys
   dimensions = (horizontal_loop_extent, vertical_layer_dimension)
   intent = in
-  advected = true
 [ cldliq ]
-  standard_name = cloud_liquid_water_mixing_ratio_wrt_moist_air_and_condensed_water
+  standard_name = cloud_liquid_water_mixing_ratio_wrt_moist_air_and_condensed_water_of_pumas_local_state
   units = kg kg-1
   type = real | kind = kind_phys
   dimensions = (horizontal_loop_extent, vertical_layer_dimension)
   intent = in
-  advected = true
 [ cldice ]
-  standard_name = cloud_ice_mixing_ratio_wrt_moist_air_and_condensed_water
+  standard_name = cloud_ice_mixing_ratio_wrt_moist_air_and_condensed_water_of_pumas_local_state
   units = kg kg-1
   type = real | kind = kind_phys
   dimensions = (horizontal_loop_extent, vertical_layer_dimension)
   intent = in
-  advected = true
 [ numliq ]
-  standard_name = mass_number_concentration_of_cloud_liquid_water_droplets_in_moist_air_and_condensed_water
+  standard_name = mass_number_concentration_of_cloud_liquid_water_droplets_in_moist_air_and_condensed_water_of_pumas_local_state
   units = kg-1
   type = real | kind = kind_phys
   dimensions = (horizontal_loop_extent, vertical_layer_dimension)
   intent = in
-  advected = true
 [ numice ]
-  standard_name = mass_number_concentration_of_cloud_ice_water_crystals_in_moist_air_and_condensed_water
+  standard_name = mass_number_concentration_of_cloud_ice_water_crystals_in_moist_air_and_condensed_water_of_pumas_local_state
   units = kg-1
   type = real | kind = kind_phys
   dimensions = (horizontal_loop_extent, vertical_layer_dimension)
   intent = in
-  advected = true
 [ qr ]
-  standard_name = rain_mixing_ratio_wrt_moist_air_and_condensed_water
+  standard_name = rain_mixing_ratio_wrt_moist_air_and_condensed_water_of_pumas_local_state
   units = kg kg-1
   type = real | kind = kind_phys
   dimensions = (horizontal_loop_extent, vertical_layer_dimension)
   intent = in
-  advected = true
 [ nr ]
-  standard_name = mass_number_concentration_of_rain_drops_in_moist_air_and_condensed_water
+  standard_name = mass_number_concentration_of_rain_drops_in_moist_air_and_condensed_water_of_pumas_local_state
   units = kg-1
   type = real | kind = kind_phys
   dimensions = (horizontal_loop_extent, vertical_layer_dimension)
   intent = in
-  advected = true
 [ qs ]
-  standard_name = snow_mixing_ratio_wrt_moist_air_and_condensed_water
+  standard_name = snow_mixing_ratio_wrt_moist_air_and_condensed_water_of_pumas_local_state
   units = kg kg-1
   type = real | kind = kind_phys
   dimensions = (horizontal_loop_extent, vertical_layer_dimension)
   intent = in
-  advected = true
 [ ns ]
-  standard_name = mass_number_concentration_of_snow_crystals_in_moist_air_and_condensed_water
+  standard_name = mass_number_concentration_of_snow_crystals_in_moist_air_and_condensed_water_of_pumas_local_state
   units = kg-1
   type = real | kind = kind_phys
   dimensions = (horizontal_loop_extent, vertical_layer_dimension)
   intent = in
-  advected = true
 [ qg ]
-  standard_name = graupel_water_mixing_ratio_wrt_moist_air_and_condensed_water
+  standard_name = graupel_water_mixing_ratio_wrt_moist_air_and_condensed_water_of_pumas_local_state
   units = kg kg-1
   type = real | kind = kind_phys
   dimensions = (horizontal_loop_extent, vertical_layer_dimension)
   intent = in
-  advected = true
 [ ng ]
-  standard_name = mass_number_concentration_of_graupel_particles_in_moist_air_and_condensed_water
+  standard_name = mass_number_concentration_of_graupel_particles_in_moist_air_and_condensed_water_of_pumas_local_state
   units = kg-1
   type = real | kind = kind_phys
   dimensions = (horizontal_loop_extent, vertical_layer_dimension)
   intent = in
-  advected = true
 [ ast ]
   standard_name = stratiform_cloud_area_fraction
   units = fraction
@@ -384,18 +367,6 @@
   type = logical
   dimensions = ()
   intent = in
-[ tropLev_cpp ]
-  standard_name = tropopause_vertical_layer_index_from_cold_point_method
-  units = index
-  type = integer
-  dimensions = (horizontal_loop_extent)
-  intent = in
-[ tropT_cpp ]
-  standard_name = tropopause_air_temperature_from_cold_point_method
-  units = K
-  type = real | kind = kind_phys
-  dimensions = (horizontal_loop_extent)
-  intent = in
 [ proc_rates ]
   standard_name = microphysics_process_rates
   units = none
@@ -403,10 +374,10 @@
   dimensions = ()
   intent = in
 [ tlat ]
-  standard_name = tendency_of_dry_air_enthalpy_at_constant_pressure
+  standard_name = tendency_of_pumas_dry_air_enthalpy_at_constant_pressure
   units = J kg-1 s-1
-  type = real | kind = kind_phys
-  dimensions = (horizontal_loop_extent, vertical_layer_dimension)
+  type = real | kind = pumas_r8
+  dimensions = (microphysics_horizontal_loop_extent, microphysics_vertical_layer_dimension)
   intent = in
 [ qvlat ]
   standard_name = tendency_of_pumas_water_vapor_mixing_ratio_wrt_moist_air_and_condensed_water

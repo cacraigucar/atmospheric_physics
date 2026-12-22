@@ -77,6 +77,13 @@ contains
                              frzcnt_in, pumas_frzcnt,                               &
                              frzdep_in, pumas_frzdep,                               &
                              micro_mg_adjust_cpt, tropLev_cpp, tropT_cpp,           &
+                             pumas_graupice_substep, pumas_numgraup_substep,        &
+                             pumas_airT_tend_sum, pumas_airq_tend_sum,              &
+                             pumas_cldliq_tend_sum, pumas_cldice_tend_sum,          &
+                             pumas_numliq_tend_sum, pumas_numice_tend_sum,          &
+                             pumas_rainliq_tend_sum, pumas_snowice_tend_sum,        &
+                             pumas_numrain_tend_sum, pumas_numsnow_tend_sum,        &
+                             pumas_graupice_tend_sum, pumas_numgraup_tend_sum,      &
                              errmsg, errcode)
 
     use pumas_kinds,       only: pumas_r8=>kind_r8
@@ -189,6 +196,22 @@ contains
     integer,         intent(in)  :: tropLev_cpp(:)
     ! Cold point tropopause air temperature (K)
     real(kind_phys), intent(in)  :: tropT_cpp(:)
+    ! Graupel mixing ratio and number concentration updated between microphysics substeps (kg kg-1, kg-1)
+    real(pumas_r8), intent(out) :: pumas_graupice_substep(:, :)
+    real(pumas_r8), intent(out) :: pumas_numgraup_substep(:, :)
+    ! Microphysics tendencies summed over the microphysics substeps
+    real(pumas_r8), intent(out) :: pumas_airT_tend_sum(:, :)     ! (J kg-1 s-1)
+    real(pumas_r8), intent(out) :: pumas_airq_tend_sum(:, :)     ! (kg kg-1 s-1)
+    real(pumas_r8), intent(out) :: pumas_cldliq_tend_sum(:, :)   ! (kg kg-1 s-1)
+    real(pumas_r8), intent(out) :: pumas_cldice_tend_sum(:, :)   ! (kg kg-1 s-1)
+    real(pumas_r8), intent(out) :: pumas_numliq_tend_sum(:, :)   ! (kg-1 s-1)
+    real(pumas_r8), intent(out) :: pumas_numice_tend_sum(:, :)   ! (kg-1 s-1)
+    real(pumas_r8), intent(out) :: pumas_rainliq_tend_sum(:, :)  ! (kg kg-1 s-1)
+    real(pumas_r8), intent(out) :: pumas_snowice_tend_sum(:, :)  ! (kg kg-1 s-1)
+    real(pumas_r8), intent(out) :: pumas_numrain_tend_sum(:, :)  ! (kg-1 s-1)
+    real(pumas_r8), intent(out) :: pumas_numsnow_tend_sum(:, :)  ! (kg-1 s-1)
+    real(pumas_r8), intent(out) :: pumas_graupice_tend_sum(:, :) ! (kg kg-1 s-1)
+    real(pumas_r8), intent(out) :: pumas_numgraup_tend_sum(:, :) ! (kg-1 s-1)
 
     character(len=*), intent(out) :: errmsg
     integer,            intent(out) :: errcode
@@ -250,6 +273,26 @@ contains
     pumas_frzcnt(:ncol,:) = real(frzcnt_in(:,trop_cloud_top_lev:), pumas_r8)
     pumas_frzdep(:ncol,:) = real(frzdep_in(:,trop_cloud_top_lev:), pumas_r8)
     pumas_frzimm(:ncol,:) = real(frzimm_in(:,trop_cloud_top_lev:), pumas_r8)
+
+    ! PUMAS receives the pre-substepping graupel in every substep, while a separate
+    ! copy is updated between substeps and used after substepping.
+    ! NOTE: This mirrors CAM micro_pumas_cam.F90 (state_loc_graup) and may be a bug in CAM.
+    pumas_graupice_substep(:ncol,:) = pumas_graupice(:ncol,:)
+    pumas_numgraup_substep(:ncol,:) = pumas_numgraup(:ncol,:)
+
+    ! Tendencies are summed over the substeps, then averaged in micro_pumas_ccpp_dimensions_post
+    pumas_airT_tend_sum(:ncol,:)     = 0._pumas_r8
+    pumas_airq_tend_sum(:ncol,:)     = 0._pumas_r8
+    pumas_cldliq_tend_sum(:ncol,:)   = 0._pumas_r8
+    pumas_cldice_tend_sum(:ncol,:)   = 0._pumas_r8
+    pumas_numliq_tend_sum(:ncol,:)   = 0._pumas_r8
+    pumas_numice_tend_sum(:ncol,:)   = 0._pumas_r8
+    pumas_rainliq_tend_sum(:ncol,:)  = 0._pumas_r8
+    pumas_snowice_tend_sum(:ncol,:)  = 0._pumas_r8
+    pumas_numrain_tend_sum(:ncol,:)  = 0._pumas_r8
+    pumas_numsnow_tend_sum(:ncol,:)  = 0._pumas_r8
+    pumas_graupice_tend_sum(:ncol,:) = 0._pumas_r8
+    pumas_numgraup_tend_sum(:ncol,:) = 0._pumas_r8
 
   end subroutine micro_pumas_ccpp_dimensions_pre_run
 

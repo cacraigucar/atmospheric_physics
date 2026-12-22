@@ -737,12 +737,11 @@ CONTAINS
 
    !> \section arg_table_micro_pumas_diagnostics_run  Argument Table
    !! \htmlinclude micro_pumas_diagnostics_run.html
-   subroutine micro_pumas_diagnostics_run(ncol, pver, top_lev, dtime,                      &
-                   gravit, rair, tmelt, pi, rhoh2o, cpairv, micro_mg_warm_rain,             &
-                   pmid, pdel, temp, q, cldliq, cldice, numliq, numice, qr, nr, qs, ns, qg, &
-                   ng, ast, cld, concld, cmeliq, prec_dp, prec_sh, naai, naai_hom,          &
-                   solar_zenith_angle,                                                      &
-                   micro_mg_adjust_cpt, tropLev_cpp, tropT_cpp,                             &
+   subroutine micro_pumas_diagnostics_run(ncol, pver, top_lev,                             &
+                   gravit, rair, tmelt, pi, rhoh2o, micro_mg_warm_rain,                     &
+                   pmid, pdel, temp, t_loc, q, cldliq, cldice, numliq, numice, qr, nr, qs,  &
+                   ns, qg, ng, ast, cld, concld, cmeliq, prec_dp, prec_sh, naai, naai_hom,  &
+                   solar_zenith_angle, micro_mg_adjust_cpt,                                 &
                    proc_rates, tlat, qvlat, qcten, qiten, ncten, niten,                     &
                    effi, rel, des, sadice, sadsnow, nevapr, prain, prect,                   &
                    lflx, iflx, gflx, rflx, sflx, qrout, qsout, qgout, nrout, nsout,         &
@@ -762,19 +761,20 @@ CONTAINS
       integer,          intent(in) :: ncol
       integer,          intent(in) :: pver
       integer,          intent(in) :: top_lev            ! top model level for cloud physics (index)
-      real(kind_phys),  intent(in) :: dtime              ! physics timestep (s)
       real(kind_phys),  intent(in) :: gravit             ! gravitational acceleration (m s-2)
       real(kind_phys),  intent(in) :: rair               ! gas constant of dry air (J kg-1 K-1)
       real(kind_phys),  intent(in) :: tmelt              ! freezing point of water (K)
       real(kind_phys),  intent(in) :: pi                 ! pi
       real(kind_phys),  intent(in) :: rhoh2o             ! density of liquid water (kg m-3)
-      real(kind_phys),  intent(in) :: cpairv(:,:)        ! specific heat of dry air (J kg-1 K-1)
       character(len=*), intent(in) :: micro_mg_warm_rain ! warm rain method (kk2000, sb2001, tau, emulated)
 
-      ! State variables (constituents have been updated by microphysics, air temperature has not)
+      ! State variables
       real(kind_phys),  intent(in) :: pmid(:,:)          ! air pressure (Pa)
       real(kind_phys),  intent(in) :: pdel(:,:)          ! air pressure thickness (Pa)
       real(kind_phys),  intent(in) :: temp(:,:)          ! air temperature before microphysics heating (K)
+
+      ! PUMAS local state after the last microphysics substep (as state_loc in CAM micro_pumas_cam.F90)
+      real(kind_phys),  intent(in) :: t_loc(:,:)         ! air temperature (K)
       real(kind_phys),  intent(in) :: q(:,:)             ! water vapor mixing ratio (kg kg-1)
       real(kind_phys),  intent(in) :: cldliq(:,:)        ! cloud liquid water mixing ratio (kg kg-1)
       real(kind_phys),  intent(in) :: cldice(:,:)        ! cloud ice mixing ratio (kg kg-1)
@@ -799,15 +799,13 @@ CONTAINS
 
       real(kind_phys),  intent(in) :: solar_zenith_angle(:) ! solar zenith angle (rad)
       logical,          intent(in) :: micro_mg_adjust_cpt ! flag for the cold point tropopause temperature adjustment
-      integer,          intent(in) :: tropLev_cpp(:)     ! cold point tropopause vertical layer index (index)
-      real(kind_phys),  intent(in) :: tropT_cpp(:)       ! cold point tropopause air temperature (K)
 
       ! PUMAS outputs
       type(proc_rates_type), intent(in) :: proc_rates    ! PUMAS process rates (on PUMAS vertical levels)
-      real(kind_phys),  intent(in) :: tlat(:,:)          ! latent heating rate (J kg-1 s-1)
-      ! The microphysical tendencies are the PUMAS outputs on the PUMAS vertical levels: the
-      ! constituent tendencies on the host model levels have already been applied to the state and
-      ! reset to zero (by apply_constituent_tendencies) by the time this scheme runs
+      ! The microphysical tendencies are the PUMAS outputs from the last microphysics substep, on the
+      ! PUMAS vertical levels (as in CAM). The averaged tendencies on the host model levels have already
+      ! been applied to the state and reset to zero by the time this scheme runs.
+      real(pumas_r8),   intent(in) :: tlat(:,:)          ! latent heating rate (J kg-1 s-1)
       real(pumas_r8),   intent(in) :: qvlat(:,:)         ! microphysical tendency qv (kg kg-1 s-1)
       real(pumas_r8),   intent(in) :: qcten(:,:)         ! microphysical tendency qc (kg kg-1 s-1)
       real(pumas_r8),   intent(in) :: qiten(:,:)         ! microphysical tendency qi (kg kg-1 s-1)
@@ -873,7 +871,7 @@ CONTAINS
       ! Process rate combinations (on PUMAS vertical levels)
       real(pumas_r8)  :: ftem(ncol,pver-top_lev+1)
 
-      real(kind_phys) :: t_post(ncol,pver)            ! air temperature after microphysics heating (K)
+      real(kind_phys) :: t_post(ncol,pver)            ! air temperature of the PUMAS local state (K)
       real(kind_phys) :: cp_rh(ncol,pver)             ! relative humidity after cold point adjustment (percent)
       real(kind_phys) :: es                           ! saturation vapor pressure (Pa)
       real(kind_phys) :: qsat_out                     ! saturation specific humidity (kg kg-1)
@@ -965,19 +963,11 @@ CONTAINS
       ! Merge Precipitation rates (multi-process)
       precc(:) = prec_dp(:ncol) + prec_sh(:ncol)
 
-      ! The air temperature after the microphysics heating has been applied
-      ! NOTE: temp must be the air temperature BEFORE the microphysics heating (it is also used for
+      ! The air temperature of the PUMAS local state after the last microphysics substep,
+      ! which includes the cold point tropopause adjustment (if any).
+      ! NOTE: temp must be the air temperature BEFORE the microphysics heating (it is used for
       !       the air density), so this scheme must be placed before apply_heating_rate in the SDF.
-      !       With the cold point tropopause adjustment, the adjusted cold point temperature is used.
-      t_post(:,:) = temp(:ncol,:)
-      if (micro_mg_adjust_cpt) then
-         do i = 1, ncol
-            if (tropLev_cpp(i) /= TROPOPAUSE_NOTFOUND) then
-               t_post(i,tropLev_cpp(i)) = tropT_cpp(i)
-            end if
-         end do
-      end if
-      t_post(:,:) = t_post(:,:) + tlat(:ncol,:) * dtime / cpairv(:ncol,:)
+      t_post(:,:) = t_loc(:ncol,:)
 
       ! Solar zenith angle in degrees (also used for the rainbow diagnostics below)
       rad2deg = 180._kind_phys/pi
@@ -1442,7 +1432,7 @@ CONTAINS
       call history_out_field('ANSNOW',    nsout2)
       call history_out_field('FREQR',     freqr)
       call history_out_field('FREQS',     freqs)
-      call history_out_field('MPDT',      tlat)
+      call out_pumas_lev_field('MPDT',    tlat,  ncol, pver, top_lev)
       call out_pumas_lev_field('MPDQ',    qvlat, ncol, pver, top_lev)
       call out_pumas_lev_field('MPDLIQ',  qcten, ncol, pver, top_lev)
       call out_pumas_lev_field('MPDICE',  qiten, ncol, pver, top_lev)

@@ -54,77 +54,69 @@
   kind = kind_phys
   intent = in
 [cldliq]
-  standard_name = cloud_liquid_water_mixing_ratio_wrt_moist_air_and_condensed_water
+  standard_name = cloud_liquid_water_mixing_ratio_wrt_moist_air_and_condensed_water_of_pumas_local_state
   long_name = cloud liquid water mixing ratio wrt moist air and condensed water
   units = kg kg-1
   dimensions = (horizontal_loop_extent, vertical_layer_dimension)
   type = real
   kind = kind_phys
   intent = in
-  advected = true
 [numliq]
-  standard_name = mass_number_concentration_of_cloud_liquid_water_droplets_in_moist_air_and_condensed_water
+  standard_name = mass_number_concentration_of_cloud_liquid_water_droplets_in_moist_air_and_condensed_water_of_pumas_local_state
   long_name = mass number concentration of cloud liquid wrt moist air and condensed water
   units = kg-1
   dimensions = (horizontal_loop_extent, vertical_layer_dimension)
   type = real
   kind = kind_phys
   intent = in
-  advected = true
 [cldice]
-  standard_name = cloud_ice_mixing_ratio_wrt_moist_air_and_condensed_water
+  standard_name = cloud_ice_mixing_ratio_wrt_moist_air_and_condensed_water_of_pumas_local_state
   long_name = cloud ice mixing ratio wrt moist air and condensed water
   units = kg kg-1
   dimensions = (horizontal_loop_extent, vertical_layer_dimension)
   type = real
   kind = kind_phys
   intent = in
-  advected = true
 [numice]
-  standard_name = mass_number_concentration_of_cloud_ice_water_crystals_in_moist_air_and_condensed_water
+  standard_name = mass_number_concentration_of_cloud_ice_water_crystals_in_moist_air_and_condensed_water_of_pumas_local_state
   long_name = mass number concentration of cloud ice wrt moist air and condensed water
   units = kg-1
   dimensions = (horizontal_loop_extent, vertical_layer_dimension)
   type = real
   kind = kind_phys
   intent = in
-  advected = true
 [snow]
-  standard_name = snow_mixing_ratio_wrt_moist_air_and_condensed_water
+  standard_name = snow_mixing_ratio_wrt_moist_air_and_condensed_water_of_pumas_local_state
   long_name = snow mixing ratio wrt moist air and condensed water
   units = kg kg-1
   dimensions = (horizontal_loop_extent, vertical_layer_dimension)
   type = real
   kind = kind_phys
   intent = in
-  advected = true
 [numsnow]
-  standard_name = mass_number_concentration_of_snow_crystals_in_moist_air_and_condensed_water
+  standard_name = mass_number_concentration_of_snow_crystals_in_moist_air_and_condensed_water_of_pumas_local_state
   long_name = mass number concentration of snow wrt moist air and condensed water
   units = kg-1
   dimensions = (horizontal_loop_extent, vertical_layer_dimension)
   type = real
   kind = kind_phys
   intent = in
-  advected = true
 [graupel]
-  standard_name = graupel_water_mixing_ratio_wrt_moist_air_and_condensed_water
+  standard_name = graupel_water_mixing_ratio_wrt_moist_air_and_condensed_water_of_pumas_local_state
   long_name = graupel mixing ratio wrt moist air and condensed water
   units = kg kg-1
   dimensions = (horizontal_loop_extent, vertical_layer_dimension)
   type = real
   kind = kind_phys
   intent = in
-  advected = true
 [numgraup]
-  standard_name = mass_number_concentration_of_graupel_particles_in_moist_air_and_condensed_water
+  standard_name = mass_number_concentration_of_graupel_particles_in_moist_air_and_condensed_water_of_pumas_local_state
   long_name = mass number concentration of graupel wrt moist air and condensed water
   units = kg-1
   dimensions = (horizontal_loop_extent, vertical_layer_dimension)
   type = real
   kind = kind_phys
   intent = in
-  advected = true
 [strat_cldfrc]
   standard_name = stratiform_cloud_area_fraction
   long_name = stratiform cloud area fraction
